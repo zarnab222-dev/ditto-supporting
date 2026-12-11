@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ditto 6 lab</title>
+<meta name="description" content="live telemetry from ditto 6 self-play">
+<meta property="og:title" content="ditto 6 lab">
+<meta property="og:description" content="live telemetry from ditto 6 self-play">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0b0e14">
+<meta name="color-scheme" content="dark">
+<meta name="build-hash" content="{{BUILD_HASH}}">
+<meta name="build-utc" content="{{BUILD_UTC}}">
+<link rel="icon" type="image/svg+xml" href="{{FAVICON}}">
+<link rel="preload" href="{{FONT}}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{CSS}}">
+<script defer src="{{JS}}"></script>
+</head>
+<body>
+<div class="edge edge-top" aria-hidden="true"></div>
+<div class="edge edge-bottom" aria-hidden="true"></div>
+
+<header class="top" id="top">
+  <div class="top-row">
+    <a class="brand" href="#top" aria-label="ditto 6 lab, back to top">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">{{MARK}}</svg>
+      <span class="brand-name">ditto 6 <span class="brand-sub">lab</span></span>
+    </a>
+    <nav class="jump" aria-label="sections">
+      <a href="#run">run</a>
+      <a href="#curves">curves</a>
+      <a href="#logs">logs</a>
+      <a href="#archive">archive</a>
+    </nav>
+    <div class="top-ctl">
+      <div class="live" id="live" role="status" aria-live="polite">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span class="live-label">connecting</span>
+        <span class="live-age"></span>
+      </div>
+      <button class="icon-btn" id="btn-pause" type="button" aria-pressed="false" aria-label="pause auto-refresh">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-pause"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="i-play"><path d="M7 5l12 7-12 7z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-refresh" type="button" aria-label="refresh now">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="countdown" id="countdown" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+  <div class="newbuild" id="newbuild" hidden>
+    <span>a newer build is deployed</span>
+    <button type="button" id="btn-reload">reload</button>
+  </div>
+</header>
+
+<main>
+  <section class="run" id="run" aria-labelledby="h-run">
+    <div class="run-switch" id="run-switch" role="group" aria-label="current runs" hidden></div>
+    <div class="run-head">
+      <span class="st st-queued" id="run-state"><span class="g" aria-hidden="true"></span>connecting</span>
+      <a class="issue" id="run-issue" target="_blank" rel="noopener" hidden></a>
+    </div>
+    <h1 id="h-run"><span id="run-stage">current run</span> <span class="run-title" id="run-title"></span></h1>
+    <p class="run-recipe" id="run-recipe"></p>
+    <div id="run-body"></div>
+    <dl class="sys" id="sys" aria-label="system"></dl>
+  </section>
+
+  <section class="sec" id="curves" aria-labelledby="h-curves">
+    <div class="sec-head">
+      <h2 id="h-curves">curves</h2>
+      <span class="tag">measurement</span>
+      <div class="ema-wrap">
+        <label class="ema" for="ema">
+          <span class="ema-label">ema</span>
+          <input type="range" id="ema" min="0" max="0.98" step="0.01" value="0.6">
+          <output id="ema-out" for="ema">0.60</output>
+        </label>
+        <button type="button" class="chip" id="ema-reset">reset</button>
+      </div>
+    </div>
+    <div class="curve-tools">
+      <div class="seg" role="group" aria-label="x axis">
+        <span class="seg-l">x</span>
+        <button type="button" class="chip" id="x-u" aria-pressed="true">update</button>
+        <button type="button" class="chip" id="x-dec" aria-pressed="false">decisions</button>
+      </div>
+      <button type="button" class="chip" id="curve-focus" aria-pressed="false" hidden>selected run only</button>
+    </div>
+    <div class="panels" id="panels"></div>
+    <p class="note" id="curves-note"></p>
+    <div class="health" id="health" role="group" aria-label="selected run health" hidden></div>
+    <div class="diag" id="diag" hidden></div>
+  </section>
+
+  <section class="sec" id="logs" aria-labelledby="h-logs">
+    <div class="sec-head">
+      <h2 id="h-logs">logs</h2>
+      <span class="badge" id="log-count">0</span>
+    </div>
+    <div class="tabs streams" role="tablist" aria-label="log stream" id="stream-tabs"></div>
+    <div class="log-ctl">
+      <div class="filter">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M15 15l5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input type="search" id="log-filter" placeholder="filter · regex or text" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="filter log lines">
+        <span class="filter-hint" id="filter-hint"></span>
+      </div>
+      <div class="chips" id="log-chips"></div>
+      <div class="log-btns">
+        <button type="button" class="chip" id="btn-wrap" aria-pressed="false">wrap</button>
+        <button type="button" class="chip" id="btn-follow" aria-pressed="true">follow</button>
+        <button type="button" class="chip" id="btn-copy">copy</button>
+      </div>
+    </div>
+    <div class="console" id="console" tabindex="0" aria-label="log lines"></div>
+    <p class="console-src" id="console-src"></p>
+  </section>
+
+  <section class="sec" id="archive" aria-labelledby="h-archive">
+    <details class="arch-fold" id="archive-fold">
+      <summary id="h-archive">archive <span class="tag">measurement</span></summary>
+      <div class="arch-body">
+        <p class="sec-sub">paired seat-swapped evals · 95% paired bootstrap ci</p>
+        <div class="arch arch-t2" id="arch-t2" role="list"></div>
+        <div class="arch" id="arch" role="list"></div>
+        <p class="arch-key" aria-hidden="true">
+          <span><i class="k-dot k-fill"></i>ci excludes 0</span>
+          <span><i class="k-dot k-hollow"></i>ci includes 0</span>
+          <span><i class="k-dot k-nci"></i>no ci</span>
+        </p>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer class="foot" id="foot"></footer>
+</body>
+</html>

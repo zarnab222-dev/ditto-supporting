@@ -1,0 +1,1843 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ditto Field Notes</title>
+<meta name="description" content="Ditto field notes — everything built, trained, audited, falsified and shipped on a Pokémon TCG RL agent aimed at 2,000 live Arceus League Elo, ordered by recency × impact.">
+<meta property="og:title" content="Ditto Field Notes">
+<meta property="og:description" content="An engineering essay and lab notebook: the generalist pivot (H8), what Exp #8 and 39 live games falsified, the v3 engine, the live bridge, and the foundations.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23110d0b'/%3E%3Cpath d='M7 16h5.5M19.5 16H25' stroke='%23e39452' stroke-width='2.2' stroke-linecap='round'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23f0587f' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3.5' fill='none' stroke='%236fdcb8' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="preload" href="./fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  /* Allo 1.1.0 by Josh Puckett (SIL OFL 1.1) — shipped alongside the dashboard in ./fonts */
+  @font-face { font-family: "Allo"; src: url("./fonts/AlloVariable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+  @font-face { font-family: "Allo"; src: url("./fonts/Allo-Oblique.woff2") format("woff2"); font-weight: 400; font-style: italic; font-display: swap; }
+  @font-face { font-family: "Allo"; src: url("./fonts/Allo-MediumOblique.woff2") format("woff2"); font-weight: 500; font-style: italic; font-display: swap; }
+
+  :root {
+    /* Celadon Game Corner dive-bar palette carried over from dashboard/index.html.
+       Every semantic difference is ALSO carried by luminance step + shape + text label
+       (deutan-safe): good = bright mint + filled/▲/✓, bad = mid rose + hollow/▼/✕,
+       in-flight = sky + ◐, parked = gold + ‖. */
+    --bg: #140f0c;
+    --surface: #1b1512;
+    --surface-2: #231b16;
+    --surface-3: #2b211b;
+    --border: #4a3c31;
+    --border-soft: #342a22;
+    --grid: #2f2621;
+    --ink: #f2e7d5;
+    --ink-2: #c4b29c;
+    --ink-3: #a29280;
+    --slot: #7d6a5a;
+    --rose-rgb: 240 88 127;
+    --mint-rgb: 111 220 184;
+    --amber-rgb: 227 148 82;
+    --gold-rgb: 231 195 124;
+    --sky-rgb: 122 174 230;
+    --plum-rgb: 183 154 214;
+    --rose: rgb(var(--rose-rgb));
+    --mint: rgb(var(--mint-rgb));
+    --amber: rgb(var(--amber-rgb));
+    --gold: rgb(var(--gold-rgb));
+    --sky: rgb(var(--sky-rgb));
+    --plum: rgb(var(--plum-rgb));
+    --loss-ink: #f58aa6;
+    --radius: 7px;
+    --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    --sans: "Allo", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  html, body { margin: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: var(--sans);
+    font-optical-sizing: auto;
+    font-variation-settings: "ROND" 16;
+    font-size: 17px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      linear-gradient(122deg, rgba(231,195,124,0.04) 0%, rgba(227,148,82,0.02) 26%, transparent 56%),
+      radial-gradient(ellipse 68% 420px at 84% -60px, rgba(240,88,127,0.08), transparent 72%),
+      radial-gradient(ellipse 55% 360px at 10% -20px, rgba(227,148,82,0.06), transparent 70%);
+    background-repeat: no-repeat;
+    min-height: 100vh;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 99; opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  a { color: var(--gold); text-decoration-color: rgb(var(--gold-rgb) / 0.4); text-underline-offset: 3px; }
+  a:hover { text-decoration-color: var(--gold); }
+  code, .mono, kbd { font-family: var(--mono); font-size: 0.86em; }
+  code { background: var(--surface-2); border: 1px solid var(--border-soft); border-radius: 4px; padding: 0.05em 0.36em; color: var(--ink); overflow-wrap: anywhere; word-break: break-word; }
+  pre code { white-space: pre; }
+  strong { color: #fff6e8; font-weight: 640; }
+  em { color: var(--ink); }
+  ::selection { background: rgb(var(--rose-rgb) / 0.35); }
+
+  /* ---------- layout ---------- */
+  .layout { max-width: 1240px; margin: 0 auto; padding: 0 16px 96px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 48px; }
+  @media (min-width: 1120px) { .layout { grid-template-columns: 236px minmax(0, 1fr); padding: 0 32px 120px; } }
+  main { min-width: 0; }
+  .prose { max-width: 740px; }
+  .wide { max-width: 980px; }
+
+  /* ---------- toc ---------- */
+  .toc { display: none; }
+  @media (min-width: 1120px) {
+    .toc { display: block; position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; padding: 34px 0 40px; scrollbar-width: thin; }
+  }
+  .toc-title { font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; color: var(--ink-3); text-transform: lowercase; margin: 0 0 12px; }
+  .toc ol { list-style: none; margin: 0; padding: 0; counter-reset: none; }
+  .toc li { margin: 0; }
+  .toc a { display: block; padding: 6px 10px 6px 12px; border-left: 2px solid var(--border-soft); color: var(--ink-3); text-decoration: none; font-size: 14px; line-height: 1.35; transition: color .15s, border-color .15s, background .15s; }
+  .toc a .n { font-family: var(--mono); font-size: 11px; color: var(--slot); display: block; letter-spacing: 0.04em; }
+  .toc a:hover { color: var(--ink); background: rgb(242 231 213 / 0.03); }
+  .toc a.active { color: var(--ink); border-left-color: var(--rose); background: rgb(var(--rose-rgb) / 0.06); }
+  .toc a.active .n { color: var(--rose); }
+  .toc .sub a { padding-left: 24px; font-size: 13px; }
+  .toc-foot { margin-top: 22px; font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+  .toc-foot a { color: var(--ink-2); }
+
+  .mobile-toc { position: sticky; top: 0; z-index: 30; margin: 0 -16px; background: rgb(20 15 12 / 0.94); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--border-soft); }
+  @media (min-width: 1120px) { .mobile-toc { display: none; } }
+  .mobile-toc summary { list-style: none; cursor: pointer; padding: 12px 16px; font-family: var(--mono); font-size: 13px; color: var(--ink-2); display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+  .mobile-toc summary::-webkit-details-marker { display: none; }
+  .mobile-toc summary::after { content: "▾"; color: var(--ink-3); }
+  .mobile-toc[open] summary::after { content: "▴"; }
+  .mobile-toc ol { list-style: none; margin: 0; padding: 0 16px 14px; columns: 1; }
+  .mobile-toc a { display: block; padding: 9px 0; color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--border-soft); font-size: 15px; }
+
+  /* ---------- hero ---------- */
+  .hero { padding: 56px 0 30px; border-bottom: 1px solid var(--border); position: relative; }
+  .hero::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px; background: linear-gradient(90deg, rgb(var(--amber-rgb) / 0.45), rgb(var(--rose-rgb) / 0.5) 42%, rgb(var(--mint-rgb) / 0.3) 78%, transparent); }
+  .eyebrow { font-family: var(--mono); font-size: 12px; letter-spacing: 0.08em; color: var(--amber); margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 8px 16px; }
+  .eyebrow span { white-space: nowrap; }
+  .hero h1 { font-size: clamp(40px, 7.4vw, 76px); line-height: 0.98; letter-spacing: -0.035em; font-weight: 720; margin: 0 0 22px; font-variation-settings: "ROND" 40; }
+  .hero h1 .neon { color: var(--rose); text-shadow: 0 0 22px rgb(var(--rose-rgb) / 0.35); }
+  .hero .dek { font-size: clamp(18px, 2.3vw, 22px); line-height: 1.5; color: var(--ink-2); max-width: 760px; margin: 0 0 26px; }
+  .hero .dek strong { color: var(--ink); }
+  .meta-row { display: flex; flex-wrap: wrap; gap: 10px; font-family: var(--mono); font-size: 12.5px; color: var(--ink-3); }
+  .meta-row span { border: 1px solid var(--border-soft); border-radius: 999px; padding: 4px 11px; background: rgb(27 21 18 / 0.7); }
+  .meta-row b { color: var(--ink); font-weight: 500; }
+
+  /* ---------- sections ---------- */
+  section.chapter { padding-top: 64px; scroll-margin-top: 54px; }
+  @media (min-width: 1120px) { section.chapter { scroll-margin-top: 12px; } }
+  .chapter-head { margin-bottom: 26px; }
+  .tier { font-family: var(--mono); font-size: 12px; letter-spacing: 0.1em; color: var(--ink-3); margin: 0 0 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .tier .rank { color: var(--bg); background: var(--gold); border-radius: 4px; padding: 1px 7px; font-weight: 600; letter-spacing: 0.04em; }
+  .tier .ri { color: var(--ink-2); }
+  h2 { font-size: clamp(30px, 4.4vw, 44px); line-height: 1.06; letter-spacing: -0.025em; font-weight: 700; margin: 0 0 14px; font-variation-settings: "ROND" 30; }
+  h3 { font-size: clamp(21px, 2.6vw, 25px); line-height: 1.22; letter-spacing: -0.012em; font-weight: 650; margin: 46px 0 12px; scroll-margin-top: 60px; }
+  h4 { font-size: 17px; font-weight: 650; margin: 28px 0 8px; color: var(--ink); }
+  p { margin: 0 0 16px; }
+  .lede { font-size: 19px; color: var(--ink-2); line-height: 1.58; }
+  .lede strong { color: var(--ink); }
+  ul, ol { padding-left: 22px; margin: 0 0 18px; }
+  li { margin: 0 0 7px; }
+  li::marker { color: var(--slot); }
+  hr.rule { border: 0; height: 1px; background: var(--border-soft); margin: 40px 0; }
+
+  /* ---------- claim chips ---------- */
+  .k { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.05em; line-height: 1; padding: 4px 7px 4px 6px; border-radius: 4px; border: 1px solid; vertical-align: 2px; white-space: nowrap; font-weight: 500; }
+  .k::before { font-size: 10px; }
+  .k-meas { color: var(--mint); border-color: rgb(var(--mint-rgb) / 0.45); background: rgb(var(--mint-rgb) / 0.07); }
+  .k-meas::before { content: "●"; }
+  .k-sim { color: var(--sky); border-color: rgb(var(--sky-rgb) / 0.45); background: rgb(var(--sky-rgb) / 0.07); }
+  .k-sim::before { content: "◆"; }
+  .k-syn { color: var(--plum); border-color: rgb(var(--plum-rgb) / 0.45); background: rgb(var(--plum-rgb) / 0.07); }
+  .k-syn::before { content: "▣"; }
+  .k-pred { color: var(--gold); border-color: rgb(var(--gold-rgb) / 0.45); background: rgb(var(--gold-rgb) / 0.07); }
+  .k-pred::before { content: "◇"; }
+  .k-int { color: var(--ink-2); border-color: var(--border); background: var(--surface-2); }
+  .k-int::before { content: "❝"; }
+
+  /* ---------- verdict badges ---------- */
+  .v { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; font-weight: 600; padding: 3px 8px; border-radius: 4px; white-space: nowrap; line-height: 1.3; }
+  .v-pass { background: rgb(var(--mint-rgb) / 0.14); color: var(--mint); border: 1px solid rgb(var(--mint-rgb) / 0.4); }
+  .v-pass::before { content: "✓"; }
+  .v-fail { background: rgb(var(--rose-rgb) / 0.12); color: var(--loss-ink); border: 1px dashed rgb(var(--rose-rgb) / 0.55); }
+  .v-fail::before { content: "✕"; }
+  .v-fly { background: rgb(var(--sky-rgb) / 0.12); color: var(--sky); border: 1px solid rgb(var(--sky-rgb) / 0.4); }
+  .v-fly::before { content: "◐"; }
+  .v-park { background: rgb(var(--gold-rgb) / 0.1); color: var(--gold); border: 1px dotted rgb(var(--gold-rgb) / 0.55); }
+  .v-park::before { content: "‖"; }
+  .v-todo { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--border); }
+  .v-todo::before { content: "○"; }
+  .v-done { background: var(--surface-3); color: var(--ink); border: 1px solid var(--border); }
+  .v-done::before { content: "■"; }
+
+  /* ---------- cards / stats ---------- */
+  .bl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(262px, 1fr)); gap: 12px; margin: 26px 0 30px; }
+  .bl { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 16px 16px 15px; position: relative; overflow: hidden; }
+  .bl::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--accent, var(--border)); }
+  .bl .lab { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--ink-3); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 8px; }
+  .bl .big { font-family: var(--mono); font-size: 30px; font-weight: 500; letter-spacing: -0.02em; line-height: 1.05; color: var(--ink); margin-bottom: 6px; }
+  .bl .big small { font-size: 15px; color: var(--ink-3); font-weight: 400; letter-spacing: 0; }
+  .bl p { font-size: 14.5px; line-height: 1.5; color: var(--ink-2); margin: 0; }
+  .bl.a-mint { --accent: var(--mint); } .bl.a-rose { --accent: var(--rose); } .bl.a-sky { --accent: var(--sky); } .bl.a-gold { --accent: var(--gold); } .bl.a-amber { --accent: var(--amber); } .bl.a-plum { --accent: var(--plum); }
+
+  .callout { border: 1px solid var(--border); background: linear-gradient(180deg, var(--surface-2), var(--surface)); border-radius: var(--radius); padding: 18px 20px 6px; margin: 24px 0 28px; position: relative; }
+  .callout .ct { font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.1em; color: var(--amber); margin: 0 0 10px; }
+  .callout.rose { border-color: rgb(var(--rose-rgb) / 0.45); }
+  .callout.rose .ct { color: var(--loss-ink); }
+  .callout.mint { border-color: rgb(var(--mint-rgb) / 0.4); }
+  .callout.mint .ct { color: var(--mint); }
+  .callout.sky { border-color: rgb(var(--sky-rgb) / 0.4); }
+  .callout.sky .ct { color: var(--sky); }
+  .callout p, .callout li { font-size: 16px; }
+
+  .pull { font-size: clamp(22px, 3vw, 28px); line-height: 1.34; letter-spacing: -0.012em; font-weight: 560; color: var(--ink); border-left: 3px solid var(--rose); padding: 4px 0 4px 20px; margin: 34px 0; max-width: 760px; }
+  .pull .src { display: block; margin-top: 10px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); font-weight: 400; letter-spacing: 0.02em; }
+
+  /* traps */
+  .traps { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 22px 0 30px; }
+  .trap { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 18px 18px 14px; }
+  .trap .num { font-family: var(--mono); font-size: 12px; color: var(--rose); letter-spacing: 0.08em; margin-bottom: 8px; }
+  .trap h4 { margin: 0 0 8px; font-size: 18px; line-height: 1.3; }
+  .trap p { font-size: 15px; line-height: 1.55; color: var(--ink-2); margin: 0 0 10px; }
+  .trap .fix { font-size: 14.5px; color: var(--ink); border-top: 1px dashed var(--border); padding-top: 10px; margin-top: 4px; }
+  .trap .fix b { color: var(--mint); font-weight: 600; font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.08em; margin-right: 4px; }
+
+  /* checklist */
+  .checks { list-style: none; padding: 0; margin: 18px 0 26px; display: grid; gap: 10px; }
+  .checks li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 12px; background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 14px 16px; margin: 0; }
+  .checks .tick { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgb(var(--mint-rgb) / 0.14); color: var(--mint); border: 1px solid rgb(var(--mint-rgb) / 0.45); font-weight: 700; font-size: 15px; }
+  .checks .t { font-weight: 640; margin-bottom: 3px; }
+  .checks .d { font-size: 15px; color: var(--ink-2); line-height: 1.5; }
+
+  /* ---------- tables ---------- */
+  .tbl-wrap { overflow-x: auto; margin: 18px 0 26px; border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--surface); -webkit-overflow-scrolling: touch; }
+  table { border-collapse: collapse; width: 100%; font-size: 14.5px; line-height: 1.42; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  th { font-family: var(--mono); font-size: 11px; letter-spacing: 0.07em; font-weight: 500; color: var(--ink-3); background: var(--surface-2); white-space: nowrap; position: sticky; top: 0; }
+  tr:last-child td { border-bottom: 0; }
+  td.n, th.n { text-align: right; font-family: var(--mono); font-size: 13.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  td .sub { display: block; color: var(--ink-3); font-size: 12.5px; margin-top: 2px; }
+  tr.hl td { background: rgb(var(--gold-rgb) / 0.05); }
+  tr.hl-mint td { background: rgb(var(--mint-rgb) / 0.05); }
+  tr.hl-rose td { background: rgb(var(--rose-rgb) / 0.05); }
+  .up { color: var(--mint); } .up::before { content: "▲ "; font-size: 0.8em; }
+  .dn { color: var(--loss-ink); } .dn::before { content: "▼ "; font-size: 0.8em; }
+  .flat { color: var(--ink-2); } .flat::before { content: "≈ "; }
+  table.compact td, table.compact th { padding: 8px 10px; }
+  @media (max-width: 620px) { table { font-size: 13.5px; } th, td { padding: 8px 9px; } }
+
+  /* ---------- figures ---------- */
+  figure.fig { margin: 26px 0 34px; background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 18px 18px 14px; }
+  figure.fig.bare { background: transparent; border: 0; padding: 0; }
+  .fig-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .fig-title { font-weight: 650; font-size: 16.5px; }
+  .fig-num { font-family: var(--mono); font-size: 11px; letter-spacing: 0.1em; color: var(--ink-3); }
+  figcaption { font-size: 13.5px; color: var(--ink-3); line-height: 1.55; margin-top: 10px; }
+  figcaption b { color: var(--ink-2); font-weight: 600; }
+  .chart { width: 100%; min-height: 120px; overflow: hidden; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 12.5px; color: var(--ink-2); margin: 4px 0 6px; font-family: var(--mono); }
+  .legend i { display: inline-block; vertical-align: -1px; margin-right: 6px; }
+  .lg-dot-win { width: 10px; height: 10px; border-radius: 50%; background: var(--mint); }
+  .lg-dot-loss { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--rose); background: var(--bg); }
+  .lg-line { width: 20px; height: 0; border-top: 2px solid var(--ink); vertical-align: 3px !important; }
+  .lg-dash { width: 20px; height: 0; border-top: 2px dashed var(--ink-2); vertical-align: 3px !important; }
+  .lg-dot2 { width: 20px; height: 0; border-top: 2px dotted var(--ink-2); vertical-align: 3px !important; }
+  .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .scroll-x > svg { min-width: 640px; }
+  .scroll-hint { display: none; font-family: var(--mono); font-size: 11px; color: var(--ink-3); margin: 6px 0 0; }
+  @media (max-width: 700px) { .scroll-hint { display: block; } }
+
+  /* chart primitives (SVG) */
+  .c-grid { stroke: var(--grid); stroke-width: 1; }
+  .c-axis { stroke: var(--border); stroke-width: 1; }
+  .c-tick { fill: var(--ink-3); font-family: var(--mono); font-size: 11px; }
+  .c-lab { fill: var(--ink-2); font-family: var(--sans); font-size: 12.5px; }
+  .c-lab-b { fill: var(--ink); font-family: var(--sans); font-size: 13px; font-weight: 600; }
+  .c-val { fill: var(--ink); font-family: var(--mono); font-size: 12px; }
+  .c-sub { fill: var(--ink-3); font-family: var(--mono); font-size: 10.5px; }
+  .c-ref { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 3 4; }
+  .c-ref-gold { stroke: var(--gold); stroke-width: 1.2; stroke-dasharray: 5 4; }
+  .c-ref-mint { stroke: var(--mint); stroke-width: 1.2; stroke-dasharray: 2 3; }
+  .c-ref-t { fill: var(--ink-3); font-family: var(--mono); font-size: 10.5px; }
+  .c-ref-t-gold { fill: var(--gold); font-family: var(--mono); font-size: 10.5px; }
+  .c-band-a { fill: rgb(242 231 213 / 0.028); }
+  .c-band-b { fill: transparent; }
+  .c-band-lab { fill: var(--ink-2); font-family: var(--mono); font-size: 11px; }
+  .c-line { fill: none; stroke: var(--ink); stroke-width: 1.7; stroke-linejoin: round; }
+  .c-line-2 { fill: none; stroke: var(--ink-2); stroke-width: 1.6; stroke-dasharray: 6 4; }
+  .c-line-3 { fill: none; stroke: var(--ink-3); stroke-width: 1.6; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+  .c-win { fill: var(--mint); stroke: var(--bg); stroke-width: 1; }
+  .c-loss { fill: var(--bg); stroke: var(--rose); stroke-width: 1.8; }
+  .c-ci { stroke: var(--ink-2); stroke-width: 2; stroke-linecap: round; }
+  .c-ci-live { stroke: var(--mint); stroke-width: 2; stroke-linecap: round; }
+  .c-est { fill: var(--ink); stroke: var(--bg); stroke-width: 1.5; }
+  .c-est-good { fill: var(--mint); stroke: var(--bg); stroke-width: 1.5; }
+  .c-est-bad { fill: var(--bg); stroke: var(--rose); stroke-width: 2; }
+  .c-est-sky { fill: var(--sky); stroke: var(--bg); stroke-width: 1.5; }
+  .c-bar { fill: var(--surface-3); stroke: var(--border); }
+  .c-bar-hi { fill: rgb(var(--amber-rgb) / 0.55); stroke: var(--amber); }
+  .c-bar-fly { fill: rgb(var(--sky-rgb) / 0.16); stroke: var(--sky); stroke-dasharray: 4 3; }
+  .c-hl { fill: rgb(var(--mint-rgb) / 0.07); }
+  .c-peak { fill: var(--gold); }
+  .c-hover { stroke: var(--ink-3); stroke-width: 1; stroke-dasharray: 2 3; }
+
+  /* diagrams */
+  .dg-box { fill: var(--surface-2); stroke: var(--border); stroke-width: 1.2; }
+  .dg-box-pub { fill: rgb(var(--sky-rgb) / 0.07); stroke: rgb(var(--sky-rgb) / 0.55); stroke-width: 1.2; }
+  .dg-box-priv { fill: rgb(var(--plum-rgb) / 0.08); stroke: rgb(var(--plum-rgb) / 0.6); stroke-width: 1.2; stroke-dasharray: 5 3; }
+  .dg-box-good { fill: rgb(var(--mint-rgb) / 0.08); stroke: rgb(var(--mint-rgb) / 0.6); stroke-width: 1.3; }
+  .dg-box-bad { fill: rgb(var(--rose-rgb) / 0.07); stroke: rgb(var(--rose-rgb) / 0.6); stroke-width: 1.3; stroke-dasharray: 4 3; }
+  .dg-box-gold { fill: rgb(var(--gold-rgb) / 0.07); stroke: rgb(var(--gold-rgb) / 0.6); stroke-width: 1.2; }
+  .dg-box-eng { fill: var(--surface-3); stroke: var(--amber); stroke-width: 1.3; }
+  .dg-t { fill: var(--ink); font-family: var(--sans); font-size: 13px; font-weight: 600; }
+  .dg-s { fill: var(--ink-2); font-family: var(--mono); font-size: 10.5px; }
+  .dg-xs { fill: var(--ink-3); font-family: var(--mono); font-size: 10px; }
+  .dg-lane { fill: var(--ink-3); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; }
+  .dg-arrow { stroke: var(--ink-2); stroke-width: 1.4; fill: none; }
+  .dg-arrow-pub { stroke: var(--sky); stroke-width: 1.5; fill: none; }
+  .dg-arrow-priv { stroke: var(--plum); stroke-width: 1.5; fill: none; stroke-dasharray: 5 3; }
+  .dg-arrow-det { stroke: var(--ink-3); stroke-width: 1.3; fill: none; stroke-dasharray: 2 3; }
+  .dg-arrow-adv { stroke: var(--gold); stroke-width: 1.6; fill: none; }
+  .dg-wall { stroke: var(--rose); stroke-width: 1.4; stroke-dasharray: 7 5; }
+  .dg-wall-t { fill: var(--loss-ink); font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; }
+  .dg-mint-t { fill: var(--mint); font-family: var(--mono); font-size: 10.5px; }
+  .dg-gold-t { fill: var(--gold); font-family: var(--mono); font-size: 10.5px; }
+  .dg-rose-t { fill: var(--loss-ink); font-family: var(--mono); font-size: 10.5px; }
+  .dg-node { fill: var(--surface-3); stroke: var(--ink-3); stroke-width: 1.2; }
+  .dg-node-good { fill: var(--mint); }
+  .dg-node-bad { fill: var(--bg); stroke: var(--rose); stroke-width: 1.8; }
+
+  /* drawers */
+  details.drawer { border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--surface); margin: 14px 0 22px; }
+  details.drawer > summary { cursor: pointer; list-style: none; padding: 13px 16px; font-family: var(--mono); font-size: 13px; color: var(--ink-2); display: flex; gap: 10px; align-items: center; min-height: 44px; }
+  details.drawer > summary::-webkit-details-marker { display: none; }
+  details.drawer > summary::before { content: "+"; display: inline-grid; place-items: center; width: 20px; height: 20px; border: 1px solid var(--border); border-radius: 4px; color: var(--amber); flex: none; }
+  details.drawer[open] > summary::before { content: "−"; }
+  details.drawer[open] > summary { border-bottom: 1px solid var(--border-soft); color: var(--ink); }
+  details.drawer > .body { padding: 14px 16px 4px; font-size: 15.5px; }
+  details.drawer .tbl-wrap { margin: 6px 0 16px; }
+
+  /* timeline */
+  .timeline { list-style: none; padding: 0; margin: 22px 0 30px; position: relative; }
+  .timeline::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 1px; background: var(--border); }
+  .timeline li { position: relative; padding: 0 0 18px 30px; margin: 0; }
+  .timeline li::before { content: ""; position: absolute; left: 1px; top: 7px; width: 13px; height: 13px; border-radius: 50%; background: var(--bg); border: 2px solid var(--ink-3); }
+  .timeline li.good::before { background: var(--mint); border-color: var(--mint); }
+  .timeline li.bad::before { background: var(--bg); border-color: var(--rose); border-style: dashed; }
+  .timeline li.fly::before { background: var(--sky); border-color: var(--sky); }
+  .timeline .when { font-family: var(--mono); font-size: 11.5px; color: var(--ink-3); letter-spacing: 0.03em; }
+  .timeline .what { font-weight: 640; }
+  .timeline .why { font-size: 15px; color: var(--ink-2); }
+
+  /* status matrix */
+  .matrix { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; margin: 18px 0 28px; }
+  .cell { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 12px 14px; }
+  .cell .id { font-family: var(--mono); font-size: 13px; color: var(--ink); font-weight: 600; display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .cell p { font-size: 14px; color: var(--ink-2); margin: 0; line-height: 1.45; }
+
+  .two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 18px 0 26px; }
+  @media (min-width: 760px) { .two { grid-template-columns: 1fr 1fr; } }
+  .panel { background: var(--surface); border: 1px solid var(--border-soft); border-radius: var(--radius); padding: 16px 18px 6px; }
+  .panel h4 { margin-top: 0; }
+  .panel p, .panel li { font-size: 15px; color: var(--ink-2); }
+  .panel.good { border-color: rgb(var(--mint-rgb) / 0.35); }
+  .panel.bad { border-color: rgb(var(--rose-rgb) / 0.4); border-style: dashed; }
+
+  .eq { font-family: var(--mono); font-size: 14.5px; background: var(--surface); border: 1px solid var(--border-soft); border-left: 3px solid var(--amber); border-radius: 5px; padding: 12px 14px; margin: 14px 0 18px; overflow-x: auto; white-space: nowrap; color: var(--ink); }
+  .eq .tag { color: var(--ink-3); float: right; margin-left: 18px; }
+
+  footer.colophon { margin-top: 80px; padding-top: 26px; border-top: 1px solid var(--border); font-size: 14px; color: var(--ink-3); }
+  footer.colophon p { margin-bottom: 10px; }
+  .back-top { font-family: var(--mono); font-size: 12px; }
+  .nowrap { white-space: nowrap; }
+  .muted { color: var(--ink-3); }
+  .ink2 { color: var(--ink-2); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc" aria-label="contents">
+  <p class="toc-title">ditto field notes</p>
+  <ol id="toc-list">
+    <li><a href="#now"><span class="n">00</span>where ditto stands</a></li>
+    <li><a href="#exp9"><span class="n">01 · tier 1</span>the generalist pivot (exp #9, h8)</a></li>
+    <li><a href="#falsified"><span class="n">02 · tier 2</span>what exp #8 &amp; 39 live games falsified</a></li>
+    <li><a href="#engine"><span class="n">03 · tier 3</span>engine &amp; meta expansion (v1 → v3)</a></li>
+    <li><a href="#live"><span class="n">04 · tier 4</span>the live bridge &amp; the dive bar</a></li>
+    <li><a href="#origins"><span class="n">05 · tier 5</span>foundations: exp #1 → #6</a></li>
+    <li><a href="#next"><span class="n">06</span>the path 1550 → 2000</a></li>
+    <li><a href="#appendix"><span class="n">07</span>method, glossary, receipts</a></li>
+  </ol>
+  <div class="toc-foot">
+    snapshot <span class="mono">2026-11-29 13:24 utc</span><br>
+    <a href="./">← live dashboard</a>
+  </div>
+</nav>
+
+<main>
+<details class="mobile-toc">
+  <summary>ditto field notes · contents</summary>
+  <ol>
+    <li><a href="#now">00 · where ditto stands</a></li>
+    <li><a href="#exp9">01 · the generalist pivot (exp #9)</a></li>
+    <li><a href="#falsified">02 · what exp #8 &amp; live games falsified</a></li>
+    <li><a href="#engine">03 · engine &amp; meta expansion</a></li>
+    <li><a href="#live">04 · the live bridge &amp; dive bar</a></li>
+    <li><a href="#origins">05 · foundations: exp #1 → #6</a></li>
+    <li><a href="#next">06 · the path 1550 → 2000</a></li>
+    <li><a href="#appendix">07 · method &amp; receipts</a></li>
+  </ol>
+</details>
+
+<header class="hero" id="top">
+  <p class="eyebrow"><span>ditto · pokémon tcg rl</span><span>target: 2,000 live arceus elo</span><span>field notes, vol. 1</span></p>
+  <h1>fifty-six hours,<br>five generations,<br><span class="neon">one honest plateau.</span></h1>
+  <p class="dek">everything we have built, trained, audited, falsified and shipped on <strong>ditto</strong> — ordered by <strong>recency × impact</strong>. we start with the experiment running on an a100 right now and walk backward to the first commit. every number is transcribed from a receipt in the repo, and every claim says what kind of evidence it is.</p>
+  <div class="meta-row">
+    <span><b>69</b> commits</span>
+    <span><b>13</b> issues + 1 pr</span>
+    <span><b>180</b> live games logged</span>
+    <span><b>315.80</b> cu spent (through exp #8)</span>
+    <span>first commit <b>27 nov 05:13 utc</b></span>
+    <span>snapshot <b>29 nov 13:24 utc</b></span>
+  </div>
+</header>
+
+<!-- ================================================================== -->
+<section class="chapter" id="now">
+  <div class="chapter-head">
+    <p class="tier"><span class="rank">00</span><span class="ri">the big picture</span></p>
+    <h2>where ditto stands today</h2>
+  </div>
+  <div class="prose">
+    <p class="lede">ditto is a 20.4m-parameter transformer (<code>ModelV4</code>, <code>large</code> preset: 6 layers × 384 wide, 10.65m-parameter body) that plays pokémon tcg live ranked against real people, through a bridge that only shows it what a human player could see. it was born by imitating a stronger full-information teacher (<code>u106</code>), grew up on symmetric self-play ppo, and has since been pushed across three generations of card engine and a 146-deck meta.</p>
+    <p>the short version of the last 56 hours: <strong>the agent got much broader, not much stronger.</strong> coverage went from 22 decks to 146, the engine stopped crashing, and the live bridge became boring in the best way. but the raw playing strength measured live has sat in a band around <span class="nowrap">~1,450–1,560</span> since <code>Ditto 2.1-large</code>, and the two attempts to buy strength with search — runtime pimc and expert iteration — both came back flat or negative. so the campaign just pivoted: <strong>stop adding search, make the base policy smarter</strong>, starting with a privileged critic that is screening on colab as you read this.</p>
+  </div>
+
+  <div class="bl-grid wide">
+    <div class="bl a-mint"><div class="lab"><span>live arceus elo</span><span class="k k-meas">measurement</span></div><div class="big">1462 <small>/ peak 1547</small></div><p>last confirmed rating, <code>Ditto 4-large</code> raw greedy, live now. the all-time peak still belongs to <code>Ditto 2.1-large</code> (game <code>2e429fe3</code>).</p></div>
+    <div class="bl a-sky"><div class="lab"><span>sim strength</span><span class="k k-sim">simulation</span></div><div class="big">+9.4 <small>elo</small></div><p><code>Ditto 4-large</code> vs <code>Ditto 3-large</code> on the 146-deck v3 panel, ci <span class="nowrap">[49.3%, 53.4%]</span>; flat on heldout (−2.1), v2 (−0.7) and mirror (−3.5).</p></div>
+    <div class="bl a-rose"><div class="lab"><span>search, as built</span><span class="k k-sim">sim</span><span class="k k-meas">live</span></div><div class="big">+1.0 <small>/ 46.2%</small></div><p>pure exit delta over 6 rounds and 51.1m rollout positions; and the repaired live pimc model went 18–21 in 39 clean games. falsified, parked.</p></div>
+    <div class="bl a-gold"><div class="lab"><span>compute spent</span><span class="k k-meas">ledger</span></div><div class="big">315.80 <small>cu</small></div><p>colab units from 1,019.78 to 703.98 across exp #3 → #8. exp #9 is in flight with a ~18 cu estimate and a hard 30 cu cap.</p></div>
+    <div class="bl a-plum"><div class="lab"><span>the pivot</span><span class="k k-pred">in flight</span></div><div class="big">h8 <small>v_priv</small></div><p>a training-only critic that sees hidden cards, screened 20u vs 20u on a100 against a gate of ≥52% on 2,000 heldout-symmetric pairs (<a href="#exp9">tier 1</a>).</p></div>
+  </div>
+
+  <h3 id="scoreboard">the live scoreboard, every generation</h3>
+  <div class="prose">
+    <p>every ranked game ditto has played in the arceus league (the elo ladder that unlocks above the rank-point ladder) is below. the line is ditto's displayed rating after each game; filled dots are wins, hollow dots are losses; the shaded bands mark which model was at the table. hover or tap a dot for the game.</p>
+  </div>
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">arceus league rating, game by game</span><span class="fig-num">fig 0.1 · <span class="k k-meas">measurement</span></span></div>
+    <div class="legend"><span><i class="lg-dot-win"></i>win</span><span><i class="lg-dot-loss"></i>loss</span><span><i class="lg-line"></i>displayed elo after game</span><span><i class="lg-dash"></i>start (1500)</span></div>
+    <div class="chart" data-chart="elo" aria-label="line chart of arceus elo over 124 games"></div>
+    <figcaption><b>source:</b> <code>.cache/elo_history.jsonl</code> (124 completed arceus games; 56 earlier rank-point games excluded). game 124 — a loss to mega excadrill — finished at 13:23 utc; its post-game rating had not been read off the client yet, so the line ends at game 123. <b>what this measures:</b> the ladder's own rating, which mixes model strength with opponent draw and matchup luck; it is not a controlled comparison between models.</figcaption>
+  </figure>
+
+  <div class="tbl-wrap wide">
+    <table>
+      <thead><tr><th>model</th><th>what it is</th><th class="n">arceus w–l</th><th class="n">bt perf elo [95% ci]</th><th class="n">elo path (peak)</th><th>headline sim receipt</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Ditto v1</strong><span class="sub">distill only</span></td><td>10.5m live-masked dagger decisions from <code>u106</code></td><td class="n">26–17<span class="sub">rank points</span></td><td class="n">—</td><td class="n">pre-arceus</td><td>+168.0 vs <code>u106-live</code> (exp #1 phase 2)</td></tr>
+        <tr><td><strong>Ditto 2-large</strong><span class="sub">exp #5</span></td><td>146u ppo, 38.4m decisions</td><td class="n">10–12<span class="sub">+ 9–4 rank pts</span></td><td class="n">1443 [1297, 1589]</td><td class="n">1500 → 1463 (1511)</td><td>+67.9 vs full-info <code>u106-native</code></td></tr>
+        <tr class="hl-mint"><td><strong>Ditto 2.1-large</strong><span class="sub">exp #6</span></td><td>200u ppo continuation, 52.6m decisions, raw greedy</td><td class="n"><strong>25–18</strong><span class="sub">58.1%</span></td><td class="n"><strong>1564</strong> [1458, 1669]</td><td class="n">1463 → 1528 (<strong>1547</strong>)</td><td>+17.7 panel / +26.5 mirror vs <code>2-large</code>; +78.1 vs native</td></tr>
+        <tr><td><strong>Ditto 2.1-large-s</strong></td><td>2.1 weights + live crn-pimc (old 20-step cap), on the v3 engine</td><td class="n">7–7</td><td class="n">1517 [1335, 1699]</td><td class="n">1528 → 1509 (1534)</td><td>+77.2 sim pimc on 64 games (see <a href="#falsified">tier 2</a>)</td></tr>
+        <tr class="hl-rose"><td><strong>Ditto 3-large-s</strong><span class="sub">h2 pilot</span></td><td>exp #7b weights + repaired crn-pimc (W=8, K=4, 48 steps)</td><td class="n">18–22<span class="sub">39 clean: 18–21</span></td><td class="n">1451 [1342, 1559]<span class="sub">audit: 1469 ± 57</span></td><td class="n">1509 → 1440 (1544)</td><td><code>3-large</code>: +44.7 v2 panel vs 2.1</td></tr>
+        <tr class="hl"><td><strong>Ditto 4-large</strong><span class="sub">exp #8, live now</span></td><td>100u v3 ppo + 6× crn-pimc exit (r4 accepted), raw greedy</td><td class="n">3–2<span class="sub">in flight</span></td><td class="n">n too small<span class="sub">1625 [1231, 2019] at n=4</span></td><td class="n">1440 → 1462</td><td>+9.4 v3 panel vs <code>3-large</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p class="muted" style="font-size:14px">bt perf elo is an opponent-adjusted bradley–terry fit (<code>ptcg_rl/live_calibration.py</code>) from <code>.cache/elo_summary.json</code> at 13:19 utc; ci is ±1.96 se. the 3-large-s row shows both the ledger (40 logged games, one later flagged unclean) and the forensic audit (39 clean games, 1469 ± 57). the <code>4-large</code> perf number predates its first loss and its ci spans 800 elo — do not read it.</p>
+  </div>
+
+  <h3 id="ledger">the compute ledger</h3>
+  <div class="prose">
+    <p>every colab session start and stop is appended to <code>.cache/colab_ledger.jsonl</code>, and each session ends with a verified <code>Active assignments: 0 / Usage rate: 0.00/hr</code>. experiments #1 and #2, the h4 deck showdown, the h5 replay audit and the h8 preflight suite all ran on the local rtx 3080 for 0 cu.</p>
+  </div>
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">colab units by experiment</span><span class="fig-num">fig 0.2 · <span class="k k-meas">ledger</span></span></div>
+    <div class="chart" data-chart="cu"></div>
+    <figcaption><b>source:</b> balance deltas in <code>.cache/colab_ledger.jsonl</code>. exp #4, #5 and #6 shared one warm a100-40gb session (<code>ditto-exp04</code>, 128.19 cu total); exp #7b and #8 shared <code>ditto-exp07b</code> on a100-80gb, split at the 03:03 utc balance snapshot (802.02). exp #9 is shown at its pre-registered estimate; its actual spend is not known until the session stops.</figcaption>
+  </figure>
+
+  <h3 id="pivot">the central pivot, in one paragraph</h3>
+  <div class="pull">exp #7b and exp #8 were coverage runs. they taught ditto 124 new decks and left its general playing strength where it was. search and expert iteration, as built, could not lift it. so the next leap has to come from a stronger base policy.<span class="src">recorded interpretation · APPROACHES.md, astra adversarial audit, 2026-11-29</span></div>
+  <div class="prose">
+    <p>that conclusion rests on two independent signals that you will see in detail in <a href="#falsified">tier 2</a>: a simulator ablation that isolated expert iteration's contribution (+1.0 and +2.8 elo, both cis straddling zero), and a live flight where the search-augmented model underperformed its own raw predecessor. the response is a sequence of single-variable bets on the base policy — a privileged critic first (<a href="#exp9">h8</a>), verified live-observable memory second (h5), then stronger opponents and scale (h10) — with runtime search only coming back on hard paired evidence.</p>
+  </div>
+
+  <div class="callout">
+    <p class="ct">◇ the arithmetic of 2,000 · <span class="k k-pred">planning estimate</span></p>
+    <p>near parity, <strong>one extra net win per 100 games is worth about +7 elo</strong>. getting from ~1,560 to 2,000 is +440, which the campaign's planning notes translate into sustaining roughly <strong>72–76% winrate against 1,750–1,850 human grinders</strong> — close to what the game's irreducible draw and prize variance (estimated at 18–22% of games) allows. that is why every layer below has to earn its place with a paired, pre-registered gate: a few elo of noise, compounded, is how campaigns lie to themselves.</p>
+  </div>
+
+  <h3 id="status">status matrix</h3>
+  <div class="matrix wide">
+    <div class="cell"><div class="id">h1 · v3 engine &amp; coverage <span class="v v-done">done</span></div><p>146-deck <code>me6</code> engine, zero crashes across 26.28m ppo decisions + 51.1m exit positions.</p></div>
+    <div class="cell"><div class="id">h2 · live 1-ply pimc <span class="v v-park">parked</span></div><p>39 clean games at 46.2%; 44% of overrides chose moves the policy gave &lt;15%.</p></div>
+    <div class="cell"><div class="id">h3 · 1-ply pimc exit <span class="v v-fail">falsified</span></div><p>+1.0 panel / +2.8 mirror vs phase a on 1,000 fresh games each.</p></div>
+    <div class="cell"><div class="id">h4 · tordpult vs hammerpult <span class="v v-done">done</span></div><p>hammerpult wins the mirror +43.3; flat on the field (−2.5%, ci straddles 0). tordpult stays.</p></div>
+    <div class="cell"><div class="id">h8a · privileged critic screen <span class="v v-fly">in flight</span></div><p>exp #9, issue #14. 4/4 zero-cu preflight tests passed; arm a running.</p></div>
+    <div class="cell"><div class="id">h5 · public belief / memory <span class="v v-todo">partial</span></div><p>reducer + 39-game replay audit done; actor-memory a/b (exp #10) slated.</p></div>
+    <div class="cell"><div class="id">h9 · disagreement audit <span class="v v-todo">partial</span></div><p>all 51 <code>error 306</code> root-caused (igglybuff); blind override review slated.</p></div>
+    <div class="cell"><div class="id">h8b · full ditto 5 <span class="v v-todo">slated</span></div><p>only if the screen passes and replicates on seed 2.</p></div>
+    <div class="cell"><div class="id">h1b · card stubs <span class="v v-todo">slated</span></div><p>koraidon ex, mew ex, igglybuff: unlocks basic-box-kangaskhan (~14% of live meta).</p></div>
+    <div class="cell"><div class="id">h6–h7 · deeper search <span class="v v-park">parked</span></div><p>prompt search and 2-turn search wait until the base policy clears 1,550.</p></div>
+    <div class="cell"><div class="id">h10 · exploiters &amp; xl <span class="v v-todo">slated</span></div><p>specialist exploiters, <code>xl</code> (8L×512d) — each its own a/b, after h8 and h5.</p></div>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="chapter" id="exp9">
+  <div class="chapter-head">
+    <p class="tier"><span class="rank">01</span><span>tier 1</span><span class="ri">highest recency × impact</span><span class="v v-fly">running on a100 now</span></p>
+    <h2>the generalist pivot: exp #9 and the privileged critic</h2>
+  </div>
+  <div class="prose">
+    <p class="lede">the first experiment after the pivot does not add a model, a search, or a deck. it changes <strong>one thing</strong>: the baseline the policy-gradient update is measured against. for training only, the critic is allowed to see the cards a human never could — the opponent's hand and your own prizes — and the served policy stays exactly as blind as before.</p>
+  </div>
+
+  <h3 id="why-pivot">why exp #7b and #8 left strength at ~1,500–1,560</h3>
+  <div class="prose">
+    <p>look at what those two runs were asked to do. exp #7b (<code>Ditto 3-large</code>) took a 22-deck agent and taught it a 46-deck mega meta; exp #8 (<code>Ditto 4-large</code>) took that and taught it the 146-deck post-delta-reign meta. both succeeded at the job they were given — <code>3-large</code> beat <code>2.1-large</code> by <strong>+44.7</strong> on the v2 panel and <strong>+34.2</strong> on unseen heldout decks <span class="k k-sim">simulation</span>, and <code>4-large</code> held parity with <code>3-large</code> everywhere while absorbing 100 new decks. but on the decks <code>2.1-large</code> already knew, nothing moved: <code>3-large</code> was <strong>−7.6</strong> in the tordpult mirror and <strong>−13.9</strong> on the v1 panel, cis both crossing zero.</p>
+    <p>coverage was the right first move — the recorded h1 hypothesis was that <code>2.1-large-s</code>'s 0–3 against mega rayquaza came from untrained, all-zero embeddings for cards like legendary pyroduct, which no search can repair. but coverage is not skill. the live ladder agreed: the best live number is still <code>2.1-large</code>'s 25–18.</p>
+  </div>
+
+  <h3 id="traps">three traps caught in real code before a single cu was spent</h3>
+  <div class="prose">
+    <p>the original h8 sketch was "train a privileged critic on the native, unmasked batch, and stop leaning on turn history the model never uses." astra's adversarial code audit read the actual call paths and found that two of those three premises were false in this codebase, and that the planned evaluation would have been confounded. each one would have quietly turned a paid experiment into a null.</p>
+  </div>
+  <div class="traps wide">
+    <div class="trap">
+      <div class="num">trap 01 · <span class="k k-int">code audit</span></div>
+      <h4>the "native" batch was already blind</h4>
+      <p><code>FastencGamesEncode</code> emits the acting seat's <em>belief</em> observation from inside c++ (<code>slot.beliefs[actor].inputFor(state)</code>), and <code>train_ppo.py</code> applies the live mask to those tensors in place (<code>clone=False</code>). by the time python holds <code>native_batch</code>, the hidden cards are gone.</p>
+      <p>a critic built on that tensor would have been privileged in name only — the two arms of the a/b would have seen the same information.</p>
+      <div class="fix"><b>fix</b>a new c++ export, <code>FastencGamesPrivBags</code>, reads the opponent-hand and own-prize card-id multisets <em>pre-action, before mask mutation</em>.</div>
+    </div>
+    <div class="trap">
+      <div class="num">trap 02 · <span class="k k-meas">replay census</span></div>
+      <h4>turn history does not exist live</h4>
+      <p>the plan to flip <code>empty_turn_history=False</code> assumed the live bridge sends turn history. a census of the archive found <strong>0 of 21,410</strong> archived live observations contain <code>turnHistory</code>.</p>
+      <p>training on a feature that is always present in sim and always absent live is a textbook sim-to-live skew — exactly the class of bug the live mask exists to prevent.</p>
+      <div class="fix"><b>fix</b>do not flip the flag. memory has to be built from verified public facts that exist identically in sim and live (that is h5).</div>
+    </div>
+    <div class="trap">
+      <div class="num">trap 03 · <span class="k k-sim">eval design</span></div>
+      <h4>tordpult on one side of every panel game</h4>
+      <p>the standard <code>panel</code> suite pits the target deck (tordpult) against the field. in <code>Ditto 4-large</code> vs <code>3-large</code>, the candidate scored <strong>74.1%</strong> as the tordpult pilot and <strong>28.6%</strong> as the field pilot — the headline number mixes deck strength, seat, and which half of the policy improved.</p>
+      <p>a generalist estimand needs both decks drawn from the same population.</p>
+      <div class="fix"><b>fix</b>a new <code>heldout_symmetric</code> suite: both decks drawn from the 26 heldout decks; training restricted to uniform symmetric matchups over the 120 train decks.</div>
+    </div>
+  </div>
+
+  <h3 id="ctde">how the privileged residual critic works</h3>
+  <div class="prose">
+    <p>this is centralized training with decentralized execution (ctde): the critic gets information at training time that the actor will never have at play time. the trick is making sure that information can shape <em>which actions get credit</em> without ever leaking into <em>what the actor sees or how it computes</em>.</p>
+    <p>concretely, <code>PrivilegedResidualCritic</code> (<code>ptcg_rl/model.py:138</code>) takes four inputs:</p>
+    <ul>
+      <li>the actor's own pre-value-head features <code>[readout, prize]</code>, tapped by a forward pre-hook and <strong>detached</strong>;</li>
+      <li>the public value logit from <code>V_live</code>, also <strong>detached</strong>;</li>
+      <li>the opponent's hand as an unordered bag of card ids, and</li>
+      <li>your own six prizes as an unordered bag of card ids.</li>
+    </ul>
+    <p>each bag goes through a shared 64-d card embedding with <code>padding_idx=0</code> and is <strong>sum-pooled</strong> (no order information can survive). the concatenation feeds a 256-unit layer-normed gelu mlp whose output head is <strong>zero-initialized</strong>, and the result is added as a residual to the detached public logit:</p>
+  </div>
+  <div class="eq prose"><span class="tag">(1)</span>V_priv(s) = sg[ ℓ_live(o) ] + δ( sg[h(o)], Σ e(opp hand), Σ e(own prizes) ),   δ ≡ 0 at step 0</div>
+  <div class="prose">
+    <p class="muted" style="font-size:15px">here <code>o</code> is the public observation, <code>s</code> the full hidden state, <code>ℓ_live</code> the public value logit, <code>h</code> the actor's value-head input features, <code>e</code> the card embedding, and <code>sg[·]</code> stop-gradient. <code>V_priv</code> is squashed to <code>[−1, +1]</code> as <code>2σ(·) − 1</code> and trained by mse against the signed terminal outcome, with its own adamw at <code>1.2e-5</code>.</p>
+    <p>then the key move, in <code>train_ppo.py:577–588</code>: when the critic is on, the <strong>policy advantages</strong> are computed by gae from <code>V_priv</code> values frozen at rollout time, while <code>V_live</code> keeps training on the same public λ-returns in both arms. the served model never runs the critic. at live time, <code>V_priv</code> simply does not exist.</p>
+  </div>
+
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">ctde data flow: what can reach the actor, and what cannot</span><span class="fig-num">fig 1.1 · architecture</span></div>
+    <div class="scroll-x">
+    <svg viewBox="0 0 800 420" role="img" aria-label="diagram of the privileged residual critic data flow">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4b29c"/></marker>
+        <marker id="ah-sky" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#7aaee6"/></marker>
+        <marker id="ah-plum" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#b79ad6"/></marker>
+        <marker id="ah-gold" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e7c37c"/></marker>
+        <marker id="ah-dim" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a29280"/></marker>
+      </defs>
+      <text x="16" y="22" class="dg-lane">SERVED PATH · PUBLIC ONLY · RUNS LIVE</text>
+      <text x="16" y="404" class="dg-lane">TRAINING-ONLY PATH · CTDE CRITIC · NEVER SERVED</text>
+
+      <!-- engine -->
+      <rect x="16" y="168" width="118" height="96" rx="7" class="dg-box-eng"/>
+      <text x="75" y="198" text-anchor="middle" class="dg-t">fastenc</text>
+      <text x="75" y="215" text-anchor="middle" class="dg-s">c++ engine</text>
+      <text x="75" y="232" text-anchor="middle" class="dg-xs">146-deck v3</text>
+      <text x="75" y="248" text-anchor="middle" class="dg-xs">full hidden state s</text>
+
+      <!-- public lane -->
+      <rect x="170" y="40" width="150" height="62" rx="7" class="dg-box-pub"/>
+      <text x="245" y="64" text-anchor="middle" class="dg-t">belief observation</text>
+      <text x="245" y="80" text-anchor="middle" class="dg-s">FastencGamesEncode</text>
+      <text x="245" y="94" text-anchor="middle" class="dg-xs">masked inside c++</text>
+      <rect x="346" y="40" width="128" height="62" rx="7" class="dg-box-pub"/>
+      <text x="410" y="64" text-anchor="middle" class="dg-t">live mask</text>
+      <text x="410" y="80" text-anchor="middle" class="dg-s">clone=False</text>
+      <text x="410" y="94" text-anchor="middle" class="dg-xs">mutates in place</text>
+      <rect x="500" y="32" width="138" height="78" rx="7" class="dg-box-pub"/>
+      <text x="569" y="58" text-anchor="middle" class="dg-t">ModelV4 actor</text>
+      <text x="569" y="75" text-anchor="middle" class="dg-s">6L × 384d · 10.65m</text>
+      <text x="569" y="92" text-anchor="middle" class="dg-xs">sees o only</text>
+      <rect x="668" y="28" width="116" height="36" rx="6" class="dg-box-good"/>
+      <text x="726" y="51" text-anchor="middle" class="dg-t">π(a | o) · served</text>
+      <rect x="668" y="78" width="116" height="36" rx="6" class="dg-box-pub"/>
+      <text x="726" y="101" text-anchor="middle" class="dg-t">V_live(o)</text>
+
+      <path d="M134,196 C150,196 150,71 168,71" class="dg-arrow-pub" marker-end="url(#ah-sky)"/>
+      <path d="M320,71 L344,71" class="dg-arrow-pub" marker-end="url(#ah-sky)"/>
+      <path d="M474,71 L498,71" class="dg-arrow-pub" marker-end="url(#ah-sky)"/>
+      <path d="M638,58 L666,48" class="dg-arrow-pub" marker-end="url(#ah-sky)"/>
+      <path d="M638,88 L666,94" class="dg-arrow-pub" marker-end="url(#ah-sky)"/>
+
+      <!-- wall -->
+      <line x1="150" y1="214" x2="790" y2="214" class="dg-wall"/>
+      <text x="160" y="207" class="dg-wall-t">STOP-GRADIENT WALL · 0 grad leaks (test 2)</text>
+
+      <!-- privileged lane -->
+      <rect x="170" y="300" width="150" height="66" rx="7" class="dg-box-priv"/>
+      <text x="245" y="324" text-anchor="middle" class="dg-t">private bags</text>
+      <text x="245" y="340" text-anchor="middle" class="dg-s">FastencGamesPrivBags</text>
+      <text x="245" y="355" text-anchor="middle" class="dg-xs">pre-action, pre-mask</text>
+      <rect x="346" y="300" width="146" height="66" rx="7" class="dg-box-priv"/>
+      <text x="419" y="322" text-anchor="middle" class="dg-t">Σ e(opp hand)</text>
+      <text x="419" y="339" text-anchor="middle" class="dg-t">Σ e(own prizes)</text>
+      <text x="419" y="356" text-anchor="middle" class="dg-xs">64d · padding_idx=0</text>
+      <rect x="518" y="300" width="132" height="66" rx="7" class="dg-box-priv"/>
+      <text x="584" y="324" text-anchor="middle" class="dg-t">mlp 256 → δ</text>
+      <text x="584" y="340" text-anchor="middle" class="dg-s">zero-init head</text>
+      <text x="584" y="355" text-anchor="middle" class="dg-xs">own adamw 1.2e-5</text>
+      <rect x="676" y="300" width="108" height="66" rx="7" class="dg-box-priv"/>
+      <text x="730" y="324" text-anchor="middle" class="dg-t">V_priv(s)</text>
+      <text x="730" y="340" text-anchor="middle" class="dg-s">sg[ℓ_live] + δ</text>
+      <text x="730" y="355" text-anchor="middle" class="dg-xs">mse → z ∈ {−1,+1}</text>
+
+      <path d="M134,236 C150,236 150,333 168,333" class="dg-arrow-priv" marker-end="url(#ah-plum)"/>
+      <path d="M320,333 L344,333" class="dg-arrow-priv" marker-end="url(#ah-plum)"/>
+      <path d="M492,333 L516,333" class="dg-arrow-priv" marker-end="url(#ah-plum)"/>
+      <path d="M650,333 L674,333" class="dg-arrow-priv" marker-end="url(#ah-plum)"/>
+      <!-- detached taps -->
+      <path d="M584,110 L584,298" class="dg-arrow-det" marker-end="url(#ah-dim)"/>
+      <text x="590" y="262" class="dg-xs">sg[readout, prize]</text>
+      <path d="M760,114 L760,298" class="dg-arrow-det" marker-end="url(#ah-dim)"/>
+      <text x="766" y="262" class="dg-xs">sg[ℓ]</text>
+
+      <!-- advantages -->
+      <rect x="336" y="232" width="176" height="44" rx="6" class="dg-box-gold"/>
+      <text x="424" y="252" text-anchor="middle" class="dg-t">gae advantages Â</text>
+      <text x="424" y="268" text-anchor="middle" class="dg-xs">from frozen rollout V_priv</text>
+      <path d="M676,316 C640,290 548,262 514,256" class="dg-arrow-adv" marker-end="url(#ah-gold)"/>
+      <path d="M440,232 C452,180 520,150 548,112" class="dg-arrow-adv" marker-end="url(#ah-gold)"/>
+      <text x="466" y="160" class="dg-gold-t">scalar weights on ∇log π</text>
+      <text x="466" y="174" class="dg-gold-t">(numbers cross, gradients don't)</text>
+
+      <text x="16" y="292" class="dg-xs">arm a: same critic,</text>
+      <text x="16" y="306" class="dg-xs">bags all zero →</text>
+      <text x="16" y="320" class="dg-xs">exact zero vectors</text>
+    </svg>
+    </div>
+    <p class="scroll-hint">← scroll the diagram →</p>
+    <figcaption><b>reading the figure:</b> solid sky arrows are the served, public path; dashed plum arrows exist only during training; dotted arrows are detached (stop-gradient) taps. the only thing that crosses the red wall upward is the advantage estimate — a number per decision that weights the actor's log-probability gradient. <b>where the analogy stops:</b> "a critic that knows the hidden cards can explain away luck" is the intuition, not a guarantee. with gae (λ = 0.95) the critic's own errors feed the advantage targets, so whether the served policy gets better is exactly what the a/b has to measure.</figcaption>
+  </figure>
+
+  <h3 id="preflight">the 0-cu preflight: 4 for 4 before spending a unit</h3>
+  <div class="prose">
+    <p><code>scripts/test_h8_priv_critic.py</code> encodes every invariant the pre-registration depends on as an assertion, runs against the frozen <code>Ditto 4-large</code> checkpoint on the local gpu, and must print <code>ALL 4 H8 PREFLIGHT TESTS PASSED!</code> before the colab launcher is allowed near an a100. all four passed in commit <code>0bb06fe</code>. <span class="k k-syn">engineering tests on synthetic fixtures</span></p>
+  </div>
+  <ul class="checks prose">
+    <li><span class="tick">1</span><div><div class="t">hidden-state swap: 100 / 100 fixtures bit-identical</div><div class="d">resample the opponent's hand and your own prizes while holding the public state fixed. every actor input tensor, every policy logit, and <code>V_live</code> must be <code>torch.equal</code> before and after — while the private bags must actually change (≥95 of 100 required). any leak fails the run.</div></div></li>
+    <li><span class="tick">2</span><div><div class="t">zero-init identity and zero gradient leakage</div><div class="d">at step 0, <code>V_priv</code> must equal the public logit exactly. after a backward pass through the critic loss, no served-model parameter may hold a gradient; the critic head must; and row 0 of the card embedding (the arm-a padding row) must have a zero gradient.</div></div></li>
+    <li><span class="tick">3</span><div><div class="t">disjoint 120 / 26 split and an exact 50.00% null</div><div class="d">no deck may appear in both train and heldout, and an identical policy evaluated against itself on <code>heldout_symmetric</code> must score exactly 0.5 (to 1e-9) — a seat-swapped evaluator that cannot produce its own null is broken.</div></div></li>
+    <li><span class="tick">4</span><div><div class="t">end-to-end arm a and arm b, with resume</div><div class="d">one ppo update per arm, checkpoint, <code>--resume</code> a second update, and reload with <code>load_student</code>. in two tiny updates arm b's critic loss fell <strong>0.652 → 0.461</strong> — a sign that the bags carry signal, and explicitly <em>not</em> a pass criterion.</div></div></li>
+  </ul>
+
+  <h3 id="screen">the screen running right now</h3>
+  <div class="prose">
+    <p>both arms start from the same frozen <code>Ditto 4-large</code> (<code>6d37f7900da9</code>), the same seed (<code>20269101</code>), the same 20 updates cut from the front of a 100-update cosine schedule (<code>1.2e-5 → 2.5e-6</code>, 4-update warmup), 262,144 decisions per update over 1,536 parallel games, and the same uniform <code>symmetric</code> matchups over the 120 train decks. the only difference:</p>
+  </div>
+  <div class="two wide">
+    <div class="panel"><h4>arm a · <code>--priv-critic zero</code></h4><p>the identical critic module, optimizer and capacity — but the bags are all zeros, which the <code>padding_idx=0</code> embedding turns into exact zero vectors. it controls for "a second value network with its own optimizer" without giving it any hidden information.</p></div>
+    <div class="panel good"><h4>arm b · <code>--priv-critic true</code></h4><p>the true pre-action opponent-hand and own-prize multisets from <code>FastencGamesPrivBags</code>. this is the only variable that differs between the arms.</p></div>
+  </div>
+
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">the pre-registered promotion gate (b vs a, greedy)</span><span class="fig-num">fig 1.2 · <span class="k k-pred">pre-registered</span></span></div>
+    <div class="chart" data-chart="gate"></div>
+    <figcaption>the primary gate is <b>b vs a on 2,000 fresh <code>heldout_symmetric</code> pairs (4,000 games): point estimate ≥ 52.0% and 95% lower bound &gt; 50.0%</b>; plus a regression guard of <b>95% lower bound &gt; 48.0% on 1,000 tordpult mirror pairs</b>. two extra suites are reported but do not gate: b vs a on 1,000 <code>train_symmetric</code> pairs, and each arm vs frozen <code>Ditto 4-large</code> on 1,000 heldout-symmetric pairs. a lower critic loss alone does not pass.</figcaption>
+  </figure>
+
+  <div class="callout sky">
+    <p class="ct">◐ live telemetry · <span class="k k-meas">snapshot 13:22 utc</span></p>
+    <p>the tracker gist reports <code>exp09_h8_screen</code> in <code>phase3_ppo</code>, 22.5 of a 135-minute budget elapsed, at update 2 of 20 with 525,474 decisions at 1,991 dec/s (<code>pvf=0.529</code>, <code>kl=0.0085</code>, <code>clip=0.070</code>) on an <strong>a100-sxm4-40gb</strong> at 50% utilisation, 19.3 of 41 gb. by launcher order this is arm a. the ledger shows two session starts (12:47 and 12:56 utc) — a relaunch; commit <code>07161d9</code> records the pre-flight import-order fix and the 40 gb microbatch (<code>1024 × 3</code>). <strong>no gate result exists yet</strong>, and nothing on this page predicts it.</p>
+  </div>
+  <div class="prose">
+    <p>if the screen passes, the direction gets a seed-2 replication before anything scales. only then does the full <code>Ditto 5-large</code> run (h8b, ~45–55 cu) go ahead, with checkpoints at 25, 50 and 100 updates evaluated once against frozen <code>Ditto 4-large</code> on fresh heldout-symmetric and mirror pairs. the failure branch is not written down yet (see <a href="#next">§06</a>).</p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="chapter" id="falsified">
+  <div class="chapter-head">
+    <p class="tier"><span class="rank">02</span><span>tier 2</span><span class="ri">last night → this morning</span><span class="v v-fail">h2 / h3 falsified as built</span></p>
+    <h2>what exp #8 and 39 live games actually proved</h2>
+  </div>
+  <div class="prose">
+    <p class="lede">the overnight plan was the most ambitious bet of the campaign: teach the policy to <strong>think one move ahead</strong>, first by searching at play time (h2, live), then by distilling that search back into the weights (h3, exp #8). two independent instruments — a simulator ablation and the live ladder — returned the same answer. this is the most valuable negative result we have, and it changed the plan.</p>
+  </div>
+
+  <h3 id="crn-pimc">first, what "1-ply crn-pimc" means</h3>
+  <div class="prose">
+    <p>pokémon tcg has hidden information (hands, prizes, deck order), so you cannot search the real game tree. <strong>perfect-information monte carlo</strong> (pimc) samples <em>W</em> plausible worlds consistent with what you can see, and plays each candidate move out in each world. <strong>common random numbers</strong> (crn) means every candidate faces the <em>same</em> sampled worlds and the same dice, so the comparison between candidates cancels most of the luck. "1-ply" means only the <em>first</em> action is branched: ditto proposes its top-<em>K</em> moves (K = 4), each is rolled forward by the greedy policy itself to the start of ditto's next turn, and the value head scores the leaf. search overrides the greedy move only when the best candidate beats the policy's own top move by a margin.</p>
+  </div>
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">1-ply branching vs a multi-step combo turn</span><span class="fig-num">fig 2.1 · mechanism</span></div>
+    <div class="scroll-x">
+    <svg viewBox="0 0 800 330" role="img" aria-label="diagram comparing one-ply search with multi-step search over a combo turn">
+      <defs>
+        <marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a29280"/></marker>
+      </defs>
+      <text x="20" y="22" class="dg-lane">WHAT WE BUILT · 1-PLY CRN-PIMC</text>
+      <text x="420" y="22" class="dg-lane">WHAT A COMBO TURN NEEDS · MULTI-STEP</text>
+      <line x1="400" y1="34" x2="400" y2="316" class="c-grid"/>
+
+      <!-- left tree -->
+      <circle cx="60" cy="170" r="13" class="dg-node"/><text x="60" y="174" text-anchor="middle" class="dg-xs">root</text>
+      <g>
+        <path d="M73,170 L128,72" class="dg-arrow" marker-end="url(#ah2)"/>
+        <path d="M73,170 L128,134" class="dg-arrow" marker-end="url(#ah2)"/>
+        <path d="M73,170 L128,206" class="dg-arrow" marker-end="url(#ah2)"/>
+        <path d="M73,170 L128,268" class="dg-arrow" marker-end="url(#ah2)"/>
+      </g>
+      <rect x="130" y="58" width="74" height="28" rx="5" class="dg-box-pub"/><text x="167" y="76" text-anchor="middle" class="dg-s">a₁ · ptop</text>
+      <rect x="130" y="120" width="74" height="28" rx="5" class="dg-box"/><text x="167" y="138" text-anchor="middle" class="dg-s">a₂</text>
+      <rect x="130" y="192" width="74" height="28" rx="5" class="dg-box"/><text x="167" y="210" text-anchor="middle" class="dg-s">a₃</text>
+      <rect x="130" y="254" width="74" height="28" rx="5" class="dg-box"/><text x="167" y="272" text-anchor="middle" class="dg-s">a₄</text>
+      <g class="dg-xs">
+        <text x="212" y="76">⟶ greedy × 8 worlds ⟶ V</text>
+        <text x="212" y="138">⟶ greedy × 8 worlds ⟶ V</text>
+        <text x="212" y="210">⟶ greedy × 8 worlds ⟶ V</text>
+        <text x="212" y="272">⟶ greedy × 8 worlds ⟶ V</text>
+      </g>
+      <text x="20" y="304" class="dg-rose-t">only the first action branches; everything after is the</text>
+      <text x="20" y="318" class="dg-rose-t">same greedy policy that is being "improved".</text>
+
+      <!-- right tree -->
+      <circle cx="440" cy="170" r="13" class="dg-node"/><text x="440" y="174" text-anchor="middle" class="dg-xs">root</text>
+      <path d="M453,170 L500,110" class="dg-arrow" marker-end="url(#ah2)"/>
+      <path d="M453,170 L500,230" class="dg-arrow" marker-end="url(#ah2)"/>
+      <rect x="502" y="96" width="84" height="28" rx="5" class="dg-box"/><text x="544" y="114" text-anchor="middle" class="dg-s">evolve</text>
+      <rect x="502" y="216" width="84" height="28" rx="5" class="dg-box"/><text x="544" y="234" text-anchor="middle" class="dg-s">attack now</text>
+      <path d="M586,110 L622,74" class="dg-arrow" marker-end="url(#ah2)"/>
+      <path d="M586,110 L622,146" class="dg-arrow" marker-end="url(#ah2)"/>
+      <rect x="624" y="60" width="78" height="28" rx="5" class="dg-box"/><text x="663" y="78" text-anchor="middle" class="dg-s">draw ability</text>
+      <rect x="624" y="132" width="78" height="28" rx="5" class="dg-box"/><text x="663" y="150" text-anchor="middle" class="dg-s">play item</text>
+      <path d="M702,74 L726,74" class="dg-arrow" marker-end="url(#ah2)"/>
+      <rect x="728" y="60" width="62" height="28" rx="5" class="dg-box-good"/><text x="759" y="78" text-anchor="middle" class="dg-s">spread</text>
+      <text x="640" y="110" class="dg-mint-t">value lives in the</text>
+      <text x="640" y="123" class="dg-mint-t">whole sequence</text>
+      <path d="M586,230 L622,230" class="dg-arrow" marker-end="url(#ah2)"/>
+      <rect x="624" y="216" width="78" height="28" rx="5" class="dg-box"/><text x="663" y="234" text-anchor="middle" class="dg-s">prompt: targets</text>
+      <path d="M702,230 L726,214" class="dg-arrow" marker-end="url(#ah2)"/>
+      <path d="M702,230 L726,246" class="dg-arrow" marker-end="url(#ah2)"/>
+      <rect x="728" y="200" width="62" height="26" rx="5" class="dg-box"/><text x="759" y="217" text-anchor="middle" class="dg-xs">split A</text>
+      <rect x="728" y="236" width="62" height="26" rx="5" class="dg-box"/><text x="759" y="253" text-anchor="middle" class="dg-xs">split B</text>
+      <text x="420" y="304" class="dg-mint-t">branches at later actions and at prompts (e.g. phantom</text>
+      <text x="420" y="318" class="dg-mint-t">dive damage splits) — parked as h6/h7.</text>
+    </svg>
+    </div>
+    <p class="scroll-hint">← scroll the diagram →</p>
+    <figcaption>left: the shape of the search that was built and tested. right: the kind of turn where a pokémon tcg line's value comes from a sequence of actions, or from a choice inside a prompt — which a 1-ply search with greedy continuations can only find if the greedy policy already finds it.</figcaption>
+  </figure>
+
+  <h3 id="exp8">exp #8: <code>Ditto 4-large</code>, overnight</h3>
+  <div class="prose">
+    <p>exp #8 ran 8 h 28 m (508.3 min) on an a100-80gb for <strong>98.04 cu</strong>, with zero crashes, and was built from two phases so that the contribution of expert iteration could be isolated:</p>
+    <ul>
+      <li><strong>phase a</strong> — 100 updates of v3 ppo from <code>Ditto 3-large</code> over the 146-deck pool: 26.28m decisions at 2,137 dec/s, entropy 0.380 → 0.477 → 0.389, approx-kl 0.0027 at the end.</li>
+      <li><strong>phase b</strong> — six rounds of prior-tilted crn-pimc expert iteration (W = 8 worlds, K ≤ 4 candidates, main phase only). each round searched ~15,000 decisions over ~480–510 games, evaluated 8.4–8.7m rollout positions (51.15m in total), overrode the policy 25–27% of the time, and had <strong>0</strong> non-finite skips. each round then had to beat the previous accepted model on a 500-pair gate — mean ≥ 50.4% <em>and</em> min(panel, mirror) ≥ 49.5% — to be accepted.</li>
+    </ul>
+    <p>only round 4 passed. then the 8 × 1,000-game phase 4 confirmation ran on fresh seeds — including the decisive ablation: the final exit model against its own phase a starting point.</p>
+  </div>
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">six exit rounds vs their predecessor (500 pairs each)</span><span class="fig-num">fig 2.2 · <span class="k k-sim">simulation</span></span></div>
+    <div class="legend"><span>▲ panel (146-deck)</span><span>● tordpult mirror</span><span><i class="lg-dash"></i>gate: min ≥ 49.5%, mean ≥ 50.4%</span><span>shaded = accepted</span></div>
+    <div class="chart" data-chart="exit"></div>
+    <figcaption><b>source:</b> <code>runs/exp08_d4l_exit/phase3_exit/exit_log.jsonl</code>. whiskers are 95% paired cis. round 4 passed at 52.05% panel / 50.40% mirror (mean 51.22%); rounds 1–3, 5 and 6 each failed with means between 49.45% and 50.05%. the accepted model was then re-tested on fresh seeds in phase 4 (fig 2.3).</figcaption>
+  </figure>
+
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">phase 4: <code>Ditto 4-large</code> (final exit model) on fresh seeds</span><span class="fig-num">fig 2.3 · <span class="k k-sim">simulation</span></span></div>
+    <div class="chart" data-chart="p4"></div>
+    <figcaption><b>source:</b> <code>runs/exp08_d4l_exit/phase4_eval/*.json</code>, 1,000 games (500 seat-swapped pairs) each, seed <code>20261129</code>. the two rows against <b>phase a</b> are the pure exit ablation: same weights lineage, only phase b differs. the two reference suites vs <code>u106</code> are in the table below; they would compress this scale.</figcaption>
+  </figure>
+  <div class="tbl-wrap wide">
+    <table class="compact">
+      <thead><tr><th>suite (1,000 g)</th><th class="n">score</th><th class="n">95% ci</th><th class="n">elo Δ</th><th class="n">w–l (cens)</th><th>reading</th></tr></thead>
+      <tbody>
+        <tr><td><code>v3_panel_vs_ditto3</code><span class="sub">146 decks</span></td><td class="n">51.35%</td><td class="n">[49.3, 53.4]</td><td class="n"><span class="flat">+9.4</span></td><td class="n">507–480 (13)</td><td>parity; ci crosses 50</td></tr>
+        <tr><td><code>v3_heldout_vs_ditto3</code><span class="sub">26 unseen</span></td><td class="n">49.70%</td><td class="n">[47.3, 52.1]</td><td class="n"><span class="flat">−2.1</span></td><td class="n">497–503</td><td>parity</td></tr>
+        <tr><td><code>v2_panel_vs_ditto3</code><span class="sub">46 decks</span></td><td class="n">49.90%</td><td class="n">[47.5, 52.3]</td><td class="n"><span class="flat">−0.7</span></td><td class="n">490–492 (18)</td><td>parity</td></tr>
+        <tr><td><code>mirror_vs_ditto3</code></td><td class="n">49.50%</td><td class="n">[47.0, 51.9]</td><td class="n"><span class="flat">−3.5</span></td><td class="n">495–505</td><td>parity</td></tr>
+        <tr class="hl-rose"><td><code>v3_panel_vs_phaseA</code><span class="sub">pure exit ablation</span></td><td class="n"><strong>50.15%</strong></td><td class="n">[48.3, 51.9]</td><td class="n"><span class="flat">+1.0</span></td><td class="n">495–492 (13)</td><td>no detectable exit effect</td></tr>
+        <tr class="hl-rose"><td><code>mirror_vs_phaseA</code><span class="sub">pure exit ablation</span></td><td class="n"><strong>50.40%</strong></td><td class="n">[48.5, 52.3]</td><td class="n"><span class="flat">+2.8</span></td><td class="n">504–496</td><td>no detectable exit effect</td></tr>
+        <tr><td><code>v3_panel_vs_u106_live</code></td><td class="n">73.05%</td><td class="n">[70.8, 75.3]</td><td class="n"><span class="up">+173.2</span></td><td class="n">728–267 (5)</td><td>orientation</td></tr>
+        <tr><td><code>v1_panel_vs_u106_native</code></td><td class="n">58.65%</td><td class="n">[56.1, 61.2]</td><td class="n"><span class="up">+60.7</span></td><td class="n">572–399 (29)</td><td>orientation (full-info teacher)</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout rose">
+    <p class="ct">✕ what the ablation does and does not say · <span class="k k-sim">simulation</span></p>
+    <p>it says that <strong>this</strong> exit recipe — 1-ply, K ≤ 4, 8 worlds, greedy continuations, six rounds, one accepted — produced no improvement the 1,000-game ablation can detect: <strong>+1.0 elo [−11.8, +13.6]</strong> on the panel and <strong>+2.8 elo [−10.4, +16.0]</strong> in the mirror. it does <em>not</em> say that expert iteration cannot work for this game, and the elo intervals themselves mark the size of effect this design could not rule out. astra's recorded root-cause reading: 1-ply branching plus greedy continuation misses multi-step follow-ups; an argmax over 8 worlds selects on noisy leaf estimates; and the v3 value head was never calibrated on the disputed leaves that decide overrides. <span class="k k-int">recorded interpretation</span></p>
+  </div>
+
+  <h3 id="live-s">the live flight: <code>Ditto 3-large-s</code></h3>
+  <div class="prose">
+    <p>the earlier live search model, <code>Ditto 2.1-large-s</code>, had gone 7–7. a code review found four reasons that flight was not a fair test of search, and all four were fixed before the next one:</p>
+    <ol>
+      <li><strong>88.9%</strong> (264 / 297) of searches hit the old 20-step rollout cap mid-way through the opponent's turn — the leaf was scored at the worst possible moment; raised to 48 steps with a step-cap and deadline override guard;</li>
+      <li><code>self._card_types</code> was empty (0 entries); now loaded from <code>printed_facts.json</code> (~10k card types);</li>
+      <li>used-ability tracking was keyed by <code>(zone, bench index)</code> instead of the card's <code>serial</code>: when dudunsparce's <em>run away draw</em> shifted the bench, drakloak's <em>recon directive</em> was wrongly marked used inside c++. now <code>serial</code>-keyed;</li>
+      <li>it ran pre-<code>me6</code> weights that had never seen legendary pyroduct or mega rayquaza ex (it went 0–3 against mega rayquaza).</li>
+    </ol>
+    <p>so <code>Ditto 3-large-s</code> was the clean test: <code>3-large</code> weights, repaired crn-pimc (W = 8, K = 4, 48 steps), the v3 engine, and the same tordpult list. it played 39 clean games with zero crashes or hangs.</p>
+  </div>
+  <div class="bl-grid wide">
+    <div class="bl a-rose"><div class="lab"><span>record</span><span class="k k-meas">measurement</span></div><div class="big">18–21 <small>46.2%</small></div><p>39 clean games, peak 1544, net −56; opponent-adjusted perf <strong>1469 ± 57</strong>.</p></div>
+    <div class="bl a-gold"><div class="lab"><span>override rate</span><span class="k k-meas">forensics</span></div><div class="big">155 <small>/ 697</small></div><p>22.2% of completed searches changed the move. <strong>68 of 155 (44%)</strong> picked a move the policy itself gave &lt;15% — 13 attack→play, 9 evolve→play.</p></div>
+    <div class="bl a-amber"><div class="lab"><span>confirmations</span><span class="k k-meas">forensics</span></div><div class="big">130 <small>+ 14</small></div><p>130 confirmations came from leaves cut at the 48-step cap and 14 from the deadline — the search often agreed with greedy for reasons other than evidence.</p></div>
+    <div class="bl a-plum"><div class="lab"><span>failures</span><span class="k k-meas">forensics</span></div><div class="big">51 <small>error 306</small></div><p>all 51 in just 2 games, all from an unmapped <code>Igglybuff</code>; each fell back to greedy in ~0 ms.</p></div>
+  </div>
+
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">raw greedy vs search, live — opponent-adjusted performance</span><span class="fig-num">fig 2.4 · <span class="k k-meas">measurement</span></span></div>
+    <div class="legend"><span>● raw greedy policy</span><span>◇ policy + live crn-pimc</span><span>whisker = 95% ci (±1.96 se)</span></div>
+    <div class="chart" data-chart="perf"></div>
+    <figcaption><b>source:</b> bradley–terry fits in <code>.cache/elo_summary.json</code> (13:19 utc), except the <code>3-large-s</code> audit row from APPROACHES.md. <b>what this can and cannot show:</b> these are different checkpoints, played at different times, against whoever the ladder served. the comparison is suggestive, not causal — the search models trailed raw <code>2.1-large</code>, but no model here was flown both with and without search under matched conditions. the cis overlap heavily.</figcaption>
+  </figure>
+
+  <div class="pull">two instruments, one signal: neither the offline ablation nor the live ladder found genuine elo in 1-ply pimc as currently built.<span class="src">recorded conclusion · issue #13 closing comment, APPROACHES.md h2/h3</span></div>
+  <div class="prose">
+    <p>the decision was to <strong>park production search</strong> (it comes back only when offline paired continuations under the exact served live wrapper show that overrides improve winrate) and to fly raw greedy <code>Ditto 4-large</code> on unlimited ranked to establish a clean post-v3 baseline with no search confound. at the 13:24 utc snapshot it is <strong>3–2</strong>; the target is 25–40+ clean games before the number means anything. <span class="k k-meas">in flight</span></p>
+  </div>
+
+  <h3 id="search-ladder">the whole search story on one axis</h3>
+  <div class="prose">
+    <p>search was tried four different ways over the campaign. laid out together, the pattern is one small, early, wide-ci positive surrounded by flat and negative results at larger sample sizes. <span class="k k-sim">simulation</span></p>
+  </div>
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">every offline search result vs greedy (or vs pre-search model)</span><span class="fig-num">fig 2.5 · <span class="k k-sim">simulation</span></span></div>
+    <div class="chart" data-chart="search"></div>
+    <figcaption><b>sources:</b> <code>runs/exp02_search_flight/armA_search400_vs_ditto_greedy.json</code>; <code>runs/exp06_large_overnight/search_2_1_*.json</code>; <code>runs/exp08_d4l_exit/phase4_eval/*_vs_phaseA.json</code>. the +77.2 crn-pimc result (64 games, ci lower bound exactly 50.0%) is what motivated the live search work; the larger samples after it did not reproduce a gain. sample sizes differ by 15× — read the whiskers, not the dots.</figcaption>
+  </figure>
+
+  <h3 id="h4">h4: tordpult vs worlds hammerpult</h3>
+  <div class="prose">
+    <p>one cheap question remained that did not need any new model: <em>is ditto playing the wrong 60 cards?</em> the live list is pre-delta-reign tordpult (2 stadiums, 4 dudunsparce-line draw bodies). andrew hedrick's 2026 worlds-winning hammerpult (4 crushing hammer, special red card, jtg dunsparce) is the post-dlr archetype leader. h4 put both lists in the hands of <code>Ditto 4-large</code> — playing <em>both</em> seats, so only the deck differs — for 1,500 paired games on the local gpu, 0 cu.</p>
+  </div>
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">the deck showdown (<code>Ditto 4-large</code> on both sides)</span><span class="fig-num">fig 2.6 · <span class="k k-sim">simulation</span></span></div>
+    <div class="chart" data-chart="h4"></div>
+    <figcaption><b>source:</b> <code>runs/exp08_d4l_exit/h4_tordpult_vs_hammerpult.json</code> (250 pairs = 500 games per comparison). the json keys say <code>tord_vs_v2_field</code> / <code>hammer_vs_v2_field</code> — legacy labels; the producing script (<code>.cache/eval_deck_ablation.py</code>) loads <code>opponent-pool-v3.json</code>, i.e. the 145 other v3 decks. the paired field delta is the mean per-pair difference, ci from the same json.</figcaption>
+  </figure>
+  <div class="prose">
+    <p>the two results point in different directions, and both are real. head to head, hammerpult beats tordpult <strong>56.2%</strong> (+43.3 elo, ci [52.0%, 60.4%], 281–219) — the hammers and red card decide dragapult mirrors. but against the uniform 145-deck field, tordpult's <strong>75.8%</strong> and hammerpult's <strong>73.3%</strong> are statistically indistinguishable (paired Δ −2.5%, ci [−6.8%, +1.9%]). hammerpult's edge concentrates in mirrors, mega excadrill (+30%), mega lopunny (+25%) and dhelmise (+21%); tordpult edges rogue and spread lists.</p>
+    <p>the decision: <strong>keep tordpult live for now</strong>, and re-run h4 once a generalist <code>Ditto 5</code> trains uniformly across all decks. the recorded caveat is that <code>Ditto 4-large</code> was ~50% tordpult-trained, so the pilot is not deck-neutral — the field result was flat despite that. <span class="k k-int">recorded decision</span></p>
+  </div>
+
+  <h3 id="h5">h5: the frida tray discovery</h3>
+  <div class="prose">
+    <p>h5 began as the most attractive "free" upgrade on the board. every strong human prize-checks on turn 1: the first time you search your whole deck (buddy-buddy poffin, ultra ball, poké pad), you can see the 54 cards that are not prized, so you <em>know</em> your six prizes for the rest of the game. ditto has full cross-turn amnesia (<code>empty_turn_history=True</code>), so it never does this.</p>
+    <p>commit <code>264df7f</code> built the shared, deterministic <code>PublicBeliefReducer</code> (<code>ptcg_rl/public_belief.py</code>): own-prize lower bounds deduced only from exhaustive views or verified full-category search prompts, plus a multiset of opponent hand cards <em>witnessed</em> moving from public zones — with conservative invalidation on any hand-reset card (iono, unfair stamp, judge, …), shuffle, or conservation violation. then it was replayed against the 39 archived <code>3-large-s</code> games: <span class="k k-meas">replay audit</span></p>
+    <ul>
+      <li>11 opponent discard/board recoveries witnessed → <strong>6</strong> later confirmed played, <strong>4</strong> cleanly invalidated on iono/shuffle;</li>
+      <li>134 buddy-buddy poffin prompts seen;</li>
+      <li>and the discovery that reshaped h5: <strong>the frida prompt only exposes the <em>eligible</em> choices, not the full 45-card deck tray</strong> a human sees.</li>
+    </ul>
+    <p>without the full tray, the exact turn-1 six-prize solve is not available from today's bridge. the options now are to extend the frida hook to capture the human-visible tray, or to use verified category bounds plus opponent-recovery tracking computed <em>identically</em> in sim and live — and to prove 100% sim-to-live replay parity before any of it reaches the actor (exp #10).</p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="chapter" id="engine">
+  <div class="chapter-head">
+    <p class="tier"><span class="rank">03</span><span>tier 3</span><span class="ri">yesterday afternoon → last night</span><span class="v v-done">h1 done</span></p>
+    <h2>engine engineering and the v1 → v2 → v3 meta expansion</h2>
+  </div>
+  <div class="prose">
+    <p class="lede">the live ladder moved under ditto's feet. delta reign (<code>me6</code>) brought mega rayquaza ex, legendary pyroduct, talonflame ex and dozens of new lists, and a model trained on 22 pre-dlr decks was meeting cards it had literally never seen — embeddings of all zeros. tier 3 is the story of rebuilding the world ditto trains in, twice, without breaking a single existing checkpoint.</p>
+  </div>
+
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">training pool by engine generation</span><span class="fig-num">fig 3.1</span></div>
+    <div class="chart" data-chart="pool"></div>
+    <figcaption><b>sources:</b> <code>opponent-pool.json</code> (v1), <code>opponent-pool-v2.json</code> (issue #8: 46 decks / 29 archetypes), <code>runs/pools/opponent-pool-v3.json</code> (146 decks, schema <code>ptcg-rl/opponent-pool/3</code>, target <code>nice-2026-tord-dragapult-30520</code>). v1 trained on 16 and held out 6; v3 trains on 120 and holds out 26.</figcaption>
+  </figure>
+
+  <h3 id="v3-build">building the v3 (<code>me6</code>) engine</h3>
+  <div class="prose">
+    <p>the pleasant surprise of issue #12 was that most of the delta reign card work already existed on disk from earlier private engineering — an official non-colliding id ledger, a parity harness, five engine rule repairs, and oracle-tested c++ card headers in three batches. the job became assembly and qualification rather than authorship: <code>j5-core + j6-repairs + T1 + T2 + T3 + E1 + E2</code>, plus a new <code>FastencPoolBeginLiveMain</code> entry point for live search. <span class="k k-meas">build audit</span></p>
+  </div>
+  <div class="tbl-wrap prose">
+    <table class="compact">
+      <thead><tr><th>build receipt (<code>build-1/receipt.json</code>)</th><th class="n">value</th></tr></thead>
+      <tbody>
+        <tr><td>cards / attacks / skills added</td><td class="n">+750 / +1,098 / +95</td></tr>
+        <tr><td>duplicate or unclaimed ids · unexpected changes to existing ids</td><td class="n">0 · 0</td></tr>
+        <tr><td><code>CARD_VOCAB</code></td><td class="n">21,924 → 22,755</td></tr>
+        <tr><td><code>ATTACK_VOCAB</code></td><td class="n">35,347 → 36,675</td></tr>
+        <tr><td><code>ModelV4</code> tensors that change shape</td><td class="n">2 of 121</td></tr>
+        <tr><td>crash-free smoke games (tordpult vs mega rayquaza ex + pyroduct)</td><td class="n">16 / 16</td></tr>
+        <tr><td>shadow replay: <code>unknown_card_on_board</code> (383 live decisions)</td><td class="n">21.2% → 0.0%</td></tr>
+        <tr><td>shadow replay: c++ root match rate</td><td class="n">191 / 191</td></tr>
+        <tr><td>live search latency, rtx 3080 (median / p95)</td><td class="n">1,085 / 1,239 ms</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>only two of <code>ModelV4</code>'s 121 state-dict tensors grow with the vocabulary — <code>card.weight</code> and <code>attack.weight</code> — so <code>load_student</code> (<code>ptcg_rl/model.py:211</code>) zero-extends them: old rows are copied verbatim, new rows start at zero and the new cards are read zero-shot through their printed program tokens (the "atoms"), which <code>id_dropout</code> had trained the model to rely on. <code>Ditto 2.1-large</code> and <code>Ditto 3-large</code> both loaded into v3 untouched. the same migration had to be applied to the pfsp opponent snapshots inside <code>train_ppo.py</code> — the "v2 → v3 pfsp fix" in commit <code>6137cb9</code>.</p>
+  </div>
+
+  <h3 id="war-stories">engine war stories</h3>
+  <div class="two wide">
+    <div class="panel bad">
+      <h4>✕ <code>belief.h</code> and <code>AreaType::Playing</code></h4>
+      <p>the belief code that builds each seat's view of hidden zones mishandled cards in the <code>AreaType::Playing</code> area — cards mid-resolution — which surfaced as an engine <code>error 999</code>. the repair restored the leak-free invariant that the unknown pool equals <em>deck ∪ prizes</em> and nothing else. after the fix: <strong>0 errors across 26.28m ppo decisions and 51.1m exit positions</strong>. <span class="k k-meas">exp #8 logs</span></p>
+      <p class="muted" style="font-size:13px">the c++ lives in the private engine outside this repo; the error code and invariant come from the campaign notes, the zero-error count from APPROACHES.md h1.</p>
+    </div>
+    <div class="panel bad">
+      <h4>✕ <code>Igglybuff</code> and <code>error 306</code></h4>
+      <p>during the <code>3-large-s</code> flight, 51 searches failed with <code>error 306</code>. h9's post-mortem traced every one of them to two games against a list running igglybuff, which was not mapped in the live search engine's card table. the fallback did its job — each failure dropped to greedy in ~0 ms, the game continued — but it is now part of h1b, alongside koraidon ex and mew ex.</p>
+    </div>
+  </div>
+  <div class="prose">
+    <p>and the background hum of a native engine at high throughput, each handled once and then never again:</p>
+    <ul>
+      <li><strong><code>FastencGamesRestart</code> is terminal-only</strong> (<code>error 321</code>, <code>FE_GAME_LIVE</code>): never restart a live slot; park censored or loop-guarded slots and recreate the batch cleanly on full reset (<code>55b5337</code>).</li>
+      <li><strong>a ~1-in-10,000 native abort</strong> (<code>State.h:658 "no context"</code>, exit <code>0xC0000409</code>): the overnight driver detects native crashes and resumes from the last atomic checkpoint with a shifted seed; <code>--latest-every 1</code> made that resume zero-loss (<code>0bd3ba9</code>).</li>
+      <li><strong><code>error 213</code></strong> (<code>E_SOLVED_MIDDLE_SIZE</code>): recovered in place inside ppo rollouts instead of killing the update (<code>2680767</code>).</li>
+    </ul>
+  </div>
+
+  <h3 id="exp7">exp #7 / #7b: <code>Ditto 3-large</code>, the mega meta</h3>
+  <div class="prose">
+    <p>exp #7 started on an l4 and ran out of wall time at update 37 (9.72m decisions, 14.91 cu) — still at 92% of peak learning rate, yet already <strong>+11.5</strong> on the v2 panel over <code>2.1-large</code>, crushing mega excadrill (65.2%), cynthia's garchomp (63.6%) and mega lopunny (59.1%). exp #7b continued from that checkpoint on an a100-80gb for the full 160-update cosine (<code>1.5e-5 → 2e-6</code>): 42.06m decisions, 358.8 min, 2,098 dec/s, entropy ending at 0.364, against a frozen <code>2.1-large</code> anchor. <span class="k k-sim">simulation</span></p>
+  </div>
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">in-training evals: exp #7b (160u) and exp #8 phase a (100u)</span><span class="fig-num">fig 3.2 · <span class="k k-sim">simulation</span></span></div>
+    <div class="legend"><span><i class="lg-line"></i>vs u106-live</span><span><i class="lg-dash"></i>vs u106-native</span><span><i class="lg-dot2"></i>vs frozen anchor (mirror)</span></div>
+    <div class="chart" data-chart="ppo"></div>
+    <figcaption><b>sources:</b> <code>eval_vs_*</code> rows in <code>runs/exp07b_mega_converge/phase3_ppo/ppo_log.jsonl</code> and <code>runs/exp08_d4l_exit/phase3_ppo/ppo_log.jsonl</code>; in-training evals use 500 pairs. exp #7b's anchor is <code>2.1-large</code>; exp #8's is <code>3-large</code>. the field curves climb while the mirror vs the anchor stays pinned near zero — the "coverage, not skill" pattern in one picture.</figcaption>
+  </figure>
+  <div class="tbl-wrap wide">
+    <table class="compact">
+      <thead><tr><th>exp #7b phase 4 (1,000 g)</th><th class="n">score</th><th class="n">95% ci</th><th class="n">elo Δ</th><th class="n">as target / as field</th></tr></thead>
+      <tbody>
+        <tr class="hl-mint"><td><code>v2_panel</code> vs <code>Ditto 2.1-large</code></td><td class="n"><strong>56.40%</strong></td><td class="n">[54.0, 58.9]</td><td class="n"><span class="up">+44.7</span></td><td class="n">77.8% / 36.1%</td></tr>
+        <tr class="hl-mint"><td><code>v2_heldout</code> vs <code>Ditto 2.1-large</code></td><td class="n"><strong>54.90%</strong></td><td class="n">[52.5, 57.3]</td><td class="n"><span class="up">+34.2</span></td><td class="n">77.8% / 32.0%</td></tr>
+        <tr><td><code>mirror</code> vs <code>Ditto 2.1-large</code></td><td class="n">48.90%</td><td class="n">[46.2, 51.6]</td><td class="n"><span class="flat">−7.6</span></td><td class="n">mirror</td></tr>
+        <tr><td><code>v1_panel</code> vs <code>Ditto 2.1-large</code></td><td class="n">48.00%</td><td class="n">[45.5, 50.6]</td><td class="n"><span class="flat">−13.9</span></td><td class="n">54.1% / 41.9%</td></tr>
+        <tr><td><code>v1_heldout</code> vs <code>u106-live</code></td><td class="n">84.00%</td><td class="n">[81.9, 86.0]</td><td class="n"><span class="up">+288.1</span></td><td class="n">92.4% / 75.6%</td></tr>
+        <tr><td><code>v2_heldout</code> vs <code>u106-live</code></td><td class="n">78.20%</td><td class="n">[75.8, 80.5]</td><td class="n"><span class="up">+221.9</span></td><td class="n">92.6% / 63.8%</td></tr>
+        <tr><td><code>v2_panel</code> vs <code>u106-live</code></td><td class="n">77.25%</td><td class="n">[75.1, 79.5]</td><td class="n"><span class="up">+212.4</span></td><td class="n">91.7% / 62.8%</td></tr>
+        <tr><td><code>v1_panel</code> vs <code>u106-native</code></td><td class="n">60.40%</td><td class="n">[57.9, 62.9]</td><td class="n"><span class="up">+73.3</span></td><td class="n">75.8% / 44.6%</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>checkpoint <code>29a8ab9782d4…2b5b3</code>, backed up to the private release <code>model/ditto-3-large</code>. note the role split: on <code>v2_panel</code> vs <code>u106-live</code> the tordpult pilot side wins 91.7% and the field side 62.8%; vs <code>2.1-large</code> on the same panel, 77.8% vs 36.1%. that asymmetry is trap 03 from tier 1, visible a day before it was named.</p>
+  </div>
+
+  <h3 id="p0">the p0 audit fix set, applied before exp #8</h3>
+  <div class="prose">
+    <p>before the overnight exit run, carbon and astra audited <code>ptcg_rl/train_exit.py</code>, the exp #8 launcher, and <code>live/pimc.py</code> adversarially. the repo does not number the findings; below they are grouped as the fixes that landed, with where each one lives. <span class="k k-int">code audit</span></p>
+  </div>
+  <div class="tbl-wrap wide">
+    <table class="compact">
+      <thead><tr><th>#</th><th>failure mode</th><th>fix as shipped</th><th>where</th></tr></thead>
+      <tbody>
+        <tr><td class="n">1</td><td>non-finite logits (illegal actions are −∞) poisoning the kl gather and the whole step</td><td>nan-safe gather: mask by <code>legal &amp; isfinite</code>, zero the rest; skip any non-finite loss or grad-norm (0 skips occurred)</td><td><code>train_exit.py:668–806</code></td></tr>
+        <tr><td class="n">2</td><td>argmax-q targets reward noisy winners and discard the prior</td><td>prior-tilted mpo / gumbel-muzero target <code>log π_prev(a) + deadzone(Q − Q₀)/τ</code>; equal q ⇒ exactly zero drift</td><td><code>train_exit.py:92</code></td></tr>
+        <tr><td class="n">3</td><td>candidates compared on different surviving worlds</td><td>compare only on <strong>common surviving crn worlds</strong> shared with the policy's top move</td><td><code>train_exit.py:309</code></td></tr>
+        <tr><td class="n">4</td><td>search on setup / mid-effect prompts the engine can't root cleanly</td><td>search strictly in settled main phase (<code>turn ≥ 1</code>, <code>select_type == 0</code>)</td><td><code>train_exit.py:536</code></td></tr>
+        <tr><td class="n">5</td><td>kl over the top-4 starves unsearched moves #5–#20</td><td>tail-preserving kl: incumbent mass kept on all unsearched legal actions; prompts sampled game-wide for anchoring</td><td><code>train_exit.py:661</code></td></tr>
+        <tr><td class="n">6</td><td>value head chasing <code>max_a Q</code> (winner's curse)</td><td>anchored value target <code>0.50·V_prev + 0.30·Q_chosen + 0.20·z</code> (searched), <code>0.85·V_prev + 0.15·z</code> (unsearched)</td><td><code>train_exit.py:738–774</code></td></tr>
+        <tr><td class="n">7</td><td>ability use tracked by bench slot, so shifting the bench disables abilities in c++</td><td><code>serial</code>-keyed used-ability tracking (dudunsparce / drakloak), 48-step rollouts, step-cap + deadline override guard, loaded card types</td><td><code>live/pimc.py</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="prose">
+    <p>plus the operational guards around them: per-round <code>--resume</code>, a wall-clock cap, a retry loop that aborts after three consecutive zero-progress crashes rather than burn cu, and a strict 500-pair acceptance gate. it is worth saying plainly: <strong>all of this worked</strong>. exp #8 ran clean. the recipe was falsified on its merits, not on a bug — which is the only kind of falsification worth having.</p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="chapter" id="live">
+  <div class="chapter-head">
+    <p class="tier"><span class="rank">04</span><span>tier 4</span><span class="ri">the infrastructure that makes live numbers mean something</span></p>
+    <h2>the live bridge, the telemetry, and the dive bar</h2>
+  </div>
+  <div class="prose">
+    <p class="lede">a live elo is only evidence if the model at the table is the model in the receipts, sees only what a human sees, and every game is logged whether it was won, lost, or interrupted. tier 4 is the plumbing that makes that true.</p>
+  </div>
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">how ditto plays a real person</span><span class="fig-num">fig 4.1 · architecture</span></div>
+    <div class="scroll-x">
+    <svg viewBox="0 0 800 380" role="img" aria-label="diagram of the live bridge from the tcg live client to the dashboard">
+      <defs>
+        <marker id="ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4b29c"/></marker>
+        <marker id="ah3g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#e7c37c"/></marker>
+      </defs>
+      <text x="16" y="20" class="dg-lane">WINDOWS 11 · RTX 3080 · LOCAL</text>
+      <text x="560" y="20" class="dg-lane">CLOUD</text>
+
+      <rect x="16" y="40" width="150" height="76" rx="7" class="dg-box-eng"/>
+      <text x="91" y="66" text-anchor="middle" class="dg-t">pokémon tcg live</text>
+      <text x="91" y="83" text-anchor="middle" class="dg-s">client 1.44.0</text>
+      <text x="91" y="99" text-anchor="middle" class="dg-xs">a real human opponent</text>
+
+      <rect x="196" y="40" width="140" height="76" rx="7" class="dg-box"/>
+      <text x="266" y="66" text-anchor="middle" class="dg-t">frida bridge</text>
+      <text x="266" y="83" text-anchor="middle" class="dg-s">reads state, clicks</text>
+      <text x="266" y="99" text-anchor="middle" class="dg-xs">eligible choices only</text>
+
+      <rect x="366" y="40" width="160" height="76" rx="7" class="dg-box-pub"/>
+      <text x="446" y="64" text-anchor="middle" class="dg-t">live/policy.py</text>
+      <text x="446" y="81" text-anchor="middle" class="dg-s">player-visible obs</text>
+      <text x="446" y="97" text-anchor="middle" class="dg-xs">fail-closed LiveMappingError</text>
+
+      <rect x="366" y="150" width="160" height="76" rx="7" class="dg-box-pub"/>
+      <text x="446" y="174" text-anchor="middle" class="dg-t">live/scorer.py</text>
+      <text x="446" y="191" text-anchor="middle" class="dg-s">init → observe →</text>
+      <text x="446" y="206" text-anchor="middle" class="dg-s">decide → close</text>
+
+      <rect x="196" y="150" width="140" height="76" rx="7" class="dg-box-good"/>
+      <text x="266" y="174" text-anchor="middle" class="dg-t">Ditto 4-large</text>
+      <text x="266" y="191" text-anchor="middle" class="dg-s">raw greedy · cpu</text>
+      <text x="266" y="206" text-anchor="middle" class="dg-xs">~10.6 ms at batch 1</text>
+
+      <rect x="16" y="150" width="150" height="76" rx="7" class="dg-box-gold"/>
+      <text x="91" y="174" text-anchor="middle" class="dg-t">live crn-pimc</text>
+      <text x="91" y="191" text-anchor="middle" class="dg-s">gpu, W=8 K=4</text>
+      <text x="91" y="206" text-anchor="middle" class="dg-xs">‖ parked (h2)</text>
+
+      <path d="M166,78 L194,78" class="dg-arrow" marker-end="url(#ah3)"/>
+      <path d="M336,78 L364,78" class="dg-arrow" marker-end="url(#ah3)"/>
+      <path d="M446,116 L446,148" class="dg-arrow" marker-end="url(#ah3)"/>
+      <path d="M366,188 L338,188" class="dg-arrow" marker-end="url(#ah3)"/>
+      <path d="M196,188 L168,188" class="dg-arrow-det"/>
+      <path d="M266,150 C266,130 230,124 222,118" class="dg-arrow" marker-end="url(#ah3)"/>
+      <text x="160" y="140" class="dg-xs">action</text>
+
+      <rect x="16" y="262" width="210" height="96" rx="7" class="dg-box"/>
+      <text x="121" y="286" text-anchor="middle" class="dg-t">live/hud.py · :8768</text>
+      <text x="121" y="303" text-anchor="middle" class="dg-s">start one / loop · set-max-games</text>
+      <text x="121" y="319" text-anchor="middle" class="dg-s">stop killswitch · sqlite journal</text>
+      <text x="121" y="335" text-anchor="middle" class="dg-xs">bridge-quality verdict per game</text>
+
+      <rect x="256" y="262" width="270" height="96" rx="7" class="dg-box"/>
+      <text x="391" y="286" text-anchor="middle" class="dg-t">elo_ledger.py · publish_live.py</text>
+      <text x="391" y="303" text-anchor="middle" class="dg-s">.cache/elo_history.jsonl · elo_summary.json</text>
+      <text x="391" y="319" text-anchor="middle" class="dg-s">bradley–terry perf elo (live_calibration)</text>
+      <text x="391" y="335" text-anchor="middle" class="dg-xs">git push --force to the gist (no rest patch limits)</text>
+
+      <path d="M121,226 L121,260" class="dg-arrow-det"/>
+      <path d="M446,226 L446,260" class="dg-arrow" marker-end="url(#ah3)"/>
+
+      <rect x="560" y="40" width="224" height="76" rx="7" class="dg-box"/>
+      <text x="672" y="64" text-anchor="middle" class="dg-t">colab a100 training</text>
+      <text x="672" y="81" text-anchor="middle" class="dg-s">ppo_log / exit_log / status</text>
+      <text x="672" y="97" text-anchor="middle" class="dg-xs">sync_colab_tracker.py</text>
+
+      <rect x="560" y="166" width="224" height="66" rx="7" class="dg-box-gold"/>
+      <text x="672" y="191" text-anchor="middle" class="dg-t">secret github gist</text>
+      <text x="672" y="208" text-anchor="middle" class="dg-s">live.json · metrics.json</text>
+
+      <rect x="560" y="276" width="224" height="72" rx="7" class="dg-box-good"/>
+      <text x="672" y="301" text-anchor="middle" class="dg-t">ditto-tracker.vercel.app</text>
+      <text x="672" y="318" text-anchor="middle" class="dg-s">dashboard/index.html</text>
+      <text x="672" y="334" text-anchor="middle" class="dg-xs">reads the gist in the browser</text>
+
+      <path d="M672,116 L672,164" class="dg-arrow-adv" marker-end="url(#ah3g)"/>
+      <path d="M526,310 C545,310 540,210 558,204" class="dg-arrow-adv" marker-end="url(#ah3g)"/>
+      <path d="M672,232 L672,274" class="dg-arrow-adv" marker-end="url(#ah3g)"/>
+    </svg>
+    </div>
+    <p class="scroll-hint">← scroll the diagram →</p>
+    <figcaption>the dashed link to live crn-pimc is the parked search path: it is still wired, but the live config currently serves raw greedy <code>Ditto 4-large</code>. gold arrows carry telemetry; nothing on the cloud side can send an action.</figcaption>
+  </figure>
+
+  <h3 id="contract">the 100% live-observable contract</h3>
+  <div class="prose">
+    <p>the single most important design decision in ditto is that <strong>the model is trained, evaluated and served on exactly the observation a human gets</strong> from the tcg live client. <code>ptcg_rl/mask.py</code> is a gpu port of the repaired served contract (<code>served-repaired-v5</code> equivalent): it strips the 322+ fields the live client never shows, applies energy-provision, snapshot-belief, selection-context and unknown-opponent-card transforms, and draws its random dropouts from a deterministic integer hash keyed by <code>(game_seed, seat, decision_index)</code> so paired evaluations are bit-reproducible. how big is that handicap? in exp #1, the full-information teacher <code>u106</code> playing through the live mask lost to <em>itself</em> unmasked by <strong>−185.3 elo</strong> (25.6%) <span class="k k-sim">simulation</span>. that number is why ditto exists: a model trained natively on the mask recovers most of what the mask takes away.</p>
+    <p>three more contract rules: ppo runs with <strong>zero kl tether</strong> to the teacher by default (the student is free to leave it behind); <code>live/policy.py</code> fails closed — any mapping it cannot prove raises <code>LiveMappingError</code> rather than guessing; and the bridge grades every game (<code>bridge_quality</code>: clean only if the bridge was uninterrupted and the result and lobby return were confirmed). 179 of the 180 games logged by the snapshot are flagged clean.</p>
+  </div>
+
+  <h3 id="ops-live">running the ladder unattended</h3>
+  <div class="prose">
+    <ul>
+      <li><strong>the hud</strong> (<code>live/hud.py</code>, <code>localhost:8768</code>, launched by <code>scripts/launch_live_hud.ps1</code>) is the controller: one-game or loop ranked, test-ai launch, an instant stop killswitch, and an sqlite journal of every control event and decision.</li>
+      <li><strong><code>max_games</code> handoff</strong> — <code>/api/set-max-games</code> (<code>1c861ce</code>) changes the quota of a running loop, so a model can be switched to unlimited ranked without interrupting the game in progress. model swaps are queued and hot-swap on the next game (<code>queued_model</code> in <code>live.json</code>).</li>
+      <li><strong>client 1.44.0 survival</strong> — a cluster of commits across 27–28 nov (<code>045bdb2</code> … <code>3e58f25</code>) moved navigation onto <code>MainMenuSingleton</code>, fixed test-deck launch, dismissed stale results and prize-selection screens on startup, and used <code>SubmitSelectionAndClose</code> to avoid partial-selection dialogs.</li>
+      <li><strong>detached execution</strong> — long jobs run as windows scheduled tasks (<code>scripts/launch_detached.ps1</code>), never as children of an ide shell, so an editor restart cannot kill an overnight run.</li>
+    </ul>
+  </div>
+
+  <h3 id="calibration">turning a ladder into a measurement</h3>
+  <div class="prose">
+    <p>the client's displayed elo is a path, not a parameter — it depends on who you happened to meet. <code>ptcg_rl/live_calibration.py</code> fits an opponent-adjusted <strong>bradley–terry</strong> performance rating per model from every completed arceus game (each game contributes the opponent's displayed rating and the result) with a fisher-information standard error. it also projects training checkpoints onto the live scale through the offline head-to-head offsets, with a fixed transfer slope β = 1.0 and a conservative transfer uncertainty σ = 25 elo until three or more live-tested checkpoints can fit β (issue #10). the current pooled anchor: <strong>1530.2 ± 43.8</strong> from 65 games of <code>2-large</code> and <code>2.1-large</code>. <span class="k k-pred">projection model</span></p>
+  </div>
+  <div class="eq prose"><span class="tag">(2)</span>P(ditto wins game i) = 1 / (1 + 10^((R_opp,i − R_model) / 400))</div>
+
+  <h3 id="dashboard">the celadon game corner dive bar</h3>
+  <div class="prose">
+    <p>all of this lands on <a href="./">ditto-tracker.vercel.app</a>, a single static page that reads <code>live.json</code> and <code>metrics.json</code> from a secret gist in the browser. it is unapologetically themed — an after-hours celadon game corner, espresso bar-top <code>#140f0c</code>, mahogany booths <code>#1b1512</code>, cream ink <code>#f2e7d5</code>, neon seen through haze, allo and ibm plex mono — but the theme is disciplined by two rules:</p>
+    <ul>
+      <li><strong>deutan-safe by construction.</strong> rose, mint, gold and sky sit on a three-step luminance scale, and no difference is carried by hue alone: wins are filled and losses hollow, good is ▲ and bad ▼, model segments are labeled in place. this page follows the same rules.</li>
+      <li><strong>blank beats stale.</strong> <code>metrics.json</code> is flushed the moment a new training run starts, and the training tab shows the current run or nothing.</li>
+    </ul>
+    <p>recent polish, in commit order: mouse-wheel zoom, drag pan and auto-y rescale on every chart (<code>9c06eab</code>); clickable model pills that toggle each generation on the arceus chart (<code>6f61eb1</code>); and a calmer palette with champion-first charts and an exit chart that appears only when exit telemetry exists (<code>3b8f578</code>).</p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="chapter" id="origins">
+  <div class="chapter-head">
+    <p class="tier"><span class="rank">05</span><span>tier 5</span><span class="ri">the first 36 hours</span></p>
+    <h2>foundations: from zero to <code>Ditto 2.1-large</code></h2>
+  </div>
+  <div class="prose">
+    <p class="lede">ditto's first day and a half was a clean, fast climb — each experiment a 15-minute flight test with a pass/fail rule written down before it ran, then a scale-up only if it passed. it is the part of the campaign where almost everything worked, and it is worth knowing <em>why</em> it worked, because that is the standard the current plateau is being held to.</p>
+  </div>
+
+  <h3 id="recipe">the recipe: distill under the mask, then let self-play take over</h3>
+  <div class="prose">
+    <p><strong>step one is imitation with a twist.</strong> the teacher, <code>u106</code>, is a 26.8m-parameter model that sees the <em>native</em>, full-information state. the student sees only the live-masked state. dagger distillation (<code>ptcg_rl/distill.py</code>) has the frozen teacher score native states while the student learns, on the masked view of the same states, to match the teacher's policy (kl) and value (bce). the teacher's program reader is cached once in bf16, which is what makes this fast.</p>
+    <p><strong>the twist is "a thumb over the card name".</strong> ditto's <code>atoms</code> card encoding reads each card's printed program (attacks, abilities, types) as tokens, alongside a learned per-card id embedding. <code>attach_id_dropout</code> (<code>ptcg_rl/model.py:42</code>) zeroes a random shared subset of id rows on every training forward pass while leaving the printed atoms intact — so the model learns to play a card from what it <em>says</em>, not only from having memorised its id. that is precisely what let the new delta reign cards (+831 vocabulary rows) load zero-shot a day later.</p>
+    <p><strong>step two is symmetric self-play ppo</strong> (<code>ptcg_rl/train_ppo.py</code>) with a pfsp league of past checkpoints, a frozen anchor, gpu-resident rollouts, and no kl tether to the teacher. the student is meant to outgrow it.</p>
+  </div>
+
+  <ol class="timeline prose">
+    <li class="good"><div class="when">27 nov 00:13 est · 487bf16 → d85dacc</div><div class="what">init ditto, then fix every finding from the first astra review</div><div class="why">lean fastenc env, the live mask, dagger distill, paired eval and symmetric pfsp ppo; then: the exact served snapshot/prompt mask, unbiased 50% eval parity, real id dropout, clean ppo wave resets — and the first vercel dashboard.</div></li>
+    <li class="good"><div class="when">exp #1 · overnight_04 · local rtx 3080 · 339 min · 0 cu</div><div class="what">baseline: <code>med</code> distill (10.50m decisions) + 362u ppo (23.79m)</div><div class="why">top-1 agreement with the teacher 32% → 90%. the live mask costs the teacher itself −185.3 elo. ppo vs distill netted +0.2 — not flat learning but a trade: weak opponent pilots improved enormously (dhelmise 12.7% → 60.0% as field pilot) while the tordpult mirror collapsed to 33.7%, because under uniform symmetric sampling the mirror was 1/256 of training games. lesson: the matchup mix is part of the objective.</div></li>
+    <li class="bad"><div class="when">exp #2 · 15-min flight · local</div><div class="what">nativeforest batched tree search: <strong>−17.4 elo</strong> (240 g) — gate failed</div><div class="why">three recorded root causes: fresh random mask dropouts on every leaf wave injected noise into q backups; a policy safeguard plus <code>c_puct = 1.5</code> allowed only 3.57% overrides; and the value head came from stochastic ppo gae, not calibrated for tree rollouts. stopped early to save gpu time.</div></li>
+    <li class="good"><div class="when">exp #3 · a100-40gb · 30u · 5.97 cu</div><div class="what">fixed matchup mix + low entropy + cosine lr: <strong>passes every criterion</strong></div><div class="why"><code>tordpult_balanced</code> (20% mirror / 40% tordpult-vs-field / 40% symmetric), <code>ent_coef = 0.003</code>, cosine <code>3e-5 → 5e-6</code>, 15% frozen anchor + 35% pfsp. +44.7 vs distill; the mirror flips from 33.7% to +18.8 elo; and +20.2 vs the full-information teacher — the first live-masked checkpoint whose ci lower bound clears 50% against <code>u106-native</code>.</div></li>
+    <li class="good"><div class="when">exp #4 · a100-40gb · flight test</div><div class="what">the <code>large</code> preset: 6L × 384d, 10.65m body / 20.41m total, ~10.6 ms at batch 1 on cpu</div><div class="why">ties <code>med</code> head to head (−1.4) off 2m fewer distill decisions, but generalises better: +205.0 vs <code>u106-live</code> on the 6 heldout decks (+22.4 over <code>med</code>) and +25.1 in the mirror, saturating the a100 at 95% / 371 w. <code>large</code> is selected.</div></li>
+    <li class="good"><div class="when">exp #5 · <code>Ditto 2-large</code> · 6 h · 146u · 38.4m decisions</div><div class="what">the vram-saturated scale-up</div><div class="why">+67.9 vs <code>u106-native</code>, +277.9 on heldout vs <code>u106-live</code>, +16.3 over its own u90 snapshot. live: 9–4 in rank points, then 10–12 in the arceus league.</div></li>
+    <li class="good"><div class="when">exp #6 · <code>Ditto 2.1-large</code> · 8 h overnight · 200u · 52.6m decisions</div><div class="what">cosine lr restart <code>1.5e-5 → 2e-6</code>, promoted exp #5 anchor, pfsp-32</div><div class="why">+17.7 panel and +26.5 mirror over <code>2-large</code>, +78.1 vs the full-information teacher, +306.8 on heldout vs <code>u106-live</code>. live: <strong>25–18 (58.1%), peak 1547</strong> — still the best model ditto has put on the ladder.</div></li>
+  </ol>
+
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">the one fixed yardstick: score vs full-information <code>u106-native</code> on the v1 22-deck panel</span><span class="fig-num">fig 5.1 · <span class="k k-sim">simulation</span></span></div>
+    <div class="chart" data-chart="native"></div>
+    <figcaption><b>sources:</b> each experiment's <code>*_u106_native_panel.json</code> / <code>v1_panel_vs_u106_native.json</code>; 1,000 games each (exp #1: 2,000). same opponent, same 22-deck panel, different seeds and checkpoints. the climb ends at exp #5–#6; exp #7b and #8 trained on wider pools and hold the level rather than raise it — the plateau from another angle. this panel cannot see mega-meta gains, which is why it is a yardstick and not a target.</figcaption>
+  </figure>
+
+  <div class="tbl-wrap prose">
+    <table class="compact">
+      <thead><tr><th>preset</th><th class="n">d_model × layers</th><th class="n">active body</th><th>role</th></tr></thead>
+      <tbody>
+        <tr><td><code>small</code></td><td class="n">192 × 4</td><td class="n">~1.3m</td><td>fast iteration</td></tr>
+        <tr><td><code>med</code></td><td class="n">256 × 4</td><td class="n">~3.2m</td><td>exp #1–#3 default</td></tr>
+        <tr><td><code>wide</code></td><td class="n">256 × 5</td><td class="n">~3.95m</td><td>a100 option</td></tr>
+        <tr class="hl"><td><code>large</code></td><td class="n">384 × 6</td><td class="n">10.65m</td><td>every model since exp #4 (20.41m total)</td></tr>
+        <tr><td><code>xl</code> <span class="v v-todo">slated</span></td><td class="n">512 × 8</td><td class="n">~25–40m</td><td>h10, only after h8 and h5</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3 id="discipline">operational discipline</h3>
+  <div class="prose">
+    <p>the habits that make the rest of this page trustworthy, codified in <code>AGENTS.md</code>:</p>
+    <ul>
+      <li><strong>every experiment is a github issue</strong> with a hypothesis, the exact command and commit, a 15-minute flight-test gate, and paired receipts (winrate, 95% ci, elo Δ, role split).</li>
+      <li><strong>every colab session is ledgered</strong> on start and stop, and ends with a verified <code>0.00/hr</code> — no silent cu leaks.</li>
+      <li><strong>every milestone checkpoint goes to a private github release</strong> (<code>scripts/backup_model.py</code>: full and slim <code>.pt</code>, <code>receipts.tar.gz</code>, <code>SHA256SUMS.txt</code> under <code>model/&lt;slug&gt;</code>), never into git history.</li>
+      <li><strong>every comparison is paired and seat-swapped</strong>, with deterministic mask keys, and reported against both <code>u106-live</code> (the served contract) and <code>u106-native</code> (full information).</li>
+      <li><strong>live flights have three stages</strong>: a 5–10 game smoke flight, a 30–50 game calibration flight on a pinned deck and bridge, and a post-flight autopsy (unknown-card rate, meta census, red-flag replay queue).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="chapter" id="next">
+  <div class="chapter-head">
+    <p class="tier"><span class="rank">06</span><span class="ri">the plan, and where it is still open</span></p>
+    <h2>the path from ~1,550 → 1,800 → 2,000</h2>
+  </div>
+  <div class="prose">
+    <p class="lede">the roadmap is a chain of single-variable bets, each gated against the frozen previous champion, ordered so that the cheapest informative failure comes first. it is a plan, not a forecast. <span class="k k-pred">plan</span></p>
+  </div>
+  <figure class="fig wide">
+    <div class="fig-head"><span class="fig-title">decision tree after the exp #9 screen</span><span class="fig-num">fig 6.1 · <span class="k k-pred">plan</span></span></div>
+    <div class="scroll-x">
+    <svg viewBox="0 0 800 430" role="img" aria-label="decision tree for the roadmap after exp 9">
+      <defs>
+        <marker id="ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4b29c"/></marker>
+      </defs>
+      <rect x="16" y="168" width="150" height="70" rx="8" class="dg-box-pub"/>
+      <text x="91" y="192" text-anchor="middle" class="dg-t">exp #9 screen</text>
+      <text x="91" y="209" text-anchor="middle" class="dg-s">h8a · b vs a</text>
+      <text x="91" y="225" text-anchor="middle" class="dg-xs">◐ running</text>
+
+      <path d="M166,190 C190,190 190,90 212,90" class="dg-arrow" marker-end="url(#ah4)"/>
+      <text x="176" y="128" class="dg-mint-t">✓ pass</text>
+      <path d="M166,216 C190,216 190,330 212,330" class="dg-arrow" marker-end="url(#ah4)"/>
+      <text x="176" y="290" class="dg-rose-t">✕ fail</text>
+
+      <rect x="214" y="60" width="132" height="60" rx="7" class="dg-box"/>
+      <text x="280" y="84" text-anchor="middle" class="dg-t">exp #9b</text>
+      <text x="280" y="101" text-anchor="middle" class="dg-s">seed-2 replication</text>
+      <path d="M346,90 L370,90" class="dg-arrow" marker-end="url(#ah4)"/>
+      <rect x="372" y="54" width="150" height="72" rx="7" class="dg-box-good"/>
+      <text x="447" y="78" text-anchor="middle" class="dg-t">h8b · Ditto 5-large</text>
+      <text x="447" y="95" text-anchor="middle" class="dg-s">100u · ~45–55 cu</text>
+      <text x="447" y="111" text-anchor="middle" class="dg-xs">vs frozen 4-large + live</text>
+      <path d="M522,90 L546,90" class="dg-arrow" marker-end="url(#ah4)"/>
+      <rect x="548" y="54" width="236" height="72" rx="7" class="dg-box"/>
+      <text x="666" y="78" text-anchor="middle" class="dg-t">exp #10 · h5 actor memory</text>
+      <text x="666" y="95" text-anchor="middle" class="dg-s">100% sim/live replay parity first</text>
+      <text x="666" y="111" text-anchor="middle" class="dg-xs">~25–50 cu · heldout_symmetric a/b</text>
+      <path d="M666,126 L666,156" class="dg-arrow" marker-end="url(#ah4)"/>
+      <rect x="484" y="158" width="300" height="84" rx="7" class="dg-box"/>
+      <text x="634" y="182" text-anchor="middle" class="dg-t">then, one variable at a time</text>
+      <text x="634" y="199" text-anchor="middle" class="dg-s">re-run h4 (hammerpult) on a generalist</text>
+      <text x="634" y="215" text-anchor="middle" class="dg-s">h10: specialist exploiters · xl scale</text>
+      <text x="634" y="231" text-anchor="middle" class="dg-xs">h6/h7 search only on paired-continuation proof</text>
+
+      <rect x="214" y="296" width="250" height="70" rx="7" class="dg-box-bad"/>
+      <text x="339" y="320" text-anchor="middle" class="dg-t">not pre-specified</text>
+      <text x="339" y="337" text-anchor="middle" class="dg-s">document the null; the next bet</text>
+      <text x="339" y="353" text-anchor="middle" class="dg-xs">is your call (h5? h10? recipe change?)</text>
+
+      <rect x="484" y="296" width="300" height="104" rx="7" class="dg-box-gold"/>
+      <text x="634" y="320" text-anchor="middle" class="dg-t">0-cu track, in parallel</text>
+      <text x="634" y="338" text-anchor="middle" class="dg-s">raw greedy 4-large live baseline (25–40+ g)</text>
+      <text x="634" y="355" text-anchor="middle" class="dg-s">h1b: koraidon ex · mew ex · igglybuff</text>
+      <text x="634" y="372" text-anchor="middle" class="dg-s">h9: blind 20 overrides vs 20 confirmations</text>
+      <text x="634" y="389" text-anchor="middle" class="dg-xs">runs regardless of the screen</text>
+    </svg>
+    </div>
+    <p class="scroll-hint">← scroll the diagram →</p>
+    <figcaption>the pass branch and the 0-cu track are written down in APPROACHES.md §2. the fail branch is not — that is a scientific choice for the owner of this project, not for this page.</figcaption>
+  </figure>
+
+  <div class="tbl-wrap wide">
+    <table class="compact">
+      <thead><tr><th>step</th><th>target</th><th>status</th><th class="n">cost</th><th>gate / deliverable</th></tr></thead>
+      <tbody>
+        <tr class="hl"><td>now · colab</td><td>exp #9 screen (h8a, issue #14)</td><td><span class="v v-fly">in flight</span></td><td class="n">~18 cu (≤30)</td><td>b vs a ≥52% (lb &gt;50%) on 2k heldout-symmetric pairs; mirror lb &gt;48%; a100 to 0.00/hr</td></tr>
+        <tr class="hl"><td>now · live</td><td>raw greedy <code>Ditto 4-large</code></td><td><span class="v v-fly">in flight</span></td><td class="n">0 cu</td><td>25–40+ clean games vs <code>2.1-large</code>'s 25–18</td></tr>
+        <tr><td>next · 0 cu</td><td>h9 blind audit + h1b stubs</td><td><span class="v v-todo">slated</span></td><td class="n">0 cu</td><td>classify overrides: candidate omission vs continuation error vs world mismatch; close <code>me6</code> stubs</td></tr>
+        <tr><td>next · paid</td><td>exp #9b seed 2 → 100u <code>Ditto 5-large</code> (h8b)</td><td><span class="v v-todo">slated</span></td><td class="n">~45–55 cu</td><td>only on screen pass; beat <code>4-large</code> on fresh heldout-symmetric + mirror + live</td></tr>
+        <tr><td>after h8b</td><td>exp #10 actor memory (h5)</td><td><span class="v v-todo">slated</span></td><td class="n">~25–50 cu</td><td>replay parity first, then a single-variable a/b</td></tr>
+        <tr><td>after h5</td><td>h4 re-run · h10 exploiters / <code>xl</code> · search re-eval</td><td><span class="v v-todo">slated</span></td><td class="n">tbd</td><td>break 1,750 → 1,900+ live</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout">
+    <p class="ct">◇ the honest milestones · <span class="k k-pred">planning estimates from the audits</span></p>
+    <p><strong>milestone 1, ~1,750–1,800 live:</strong> plausibly reachable by layering coverage, a stronger base policy and the right deck. <strong>milestone 2, ~1,850–2,000+:</strong> requires information and planning that a memoryless 0-ply policy cannot reach — verified cross-turn memory, prompt-level and multi-step planning, and stronger, non-self-play opponents. gains will not add linearly: distilling search into weights absorbs part of the search delta, and changing decks changes which errors matter. every layer is gated against the frozen previous champion for exactly that reason.</p>
+  </div>
+</section>
+
+<!-- ================================================================== -->
+<section class="chapter" id="appendix">
+  <div class="chapter-head">
+    <p class="tier"><span class="rank">07</span><span class="ri">reference</span></p>
+    <h2>method, glossary, receipts</h2>
+  </div>
+
+  <h3 id="method">how to read every number on this page</h3>
+  <div class="prose">
+    <p><strong>paired, seat-swapped evaluation.</strong> each "pair" is two games with an identical <code>(deck0, deck1, seed)</code> and the two policies swapped between seats (<code>build_paired_eval_schedule</code>). an identical policy against itself therefore scores exactly 50.0%, and shared luck — the same shuffles, the same draws — cancels within the pair. reported scores are half-credit (draws count ½); "censored" games hit a step limit and count as draws. cis are 95% paired bootstrap intervals over pairs, and elo deltas convert the score <em>p</em> as:</p>
+  </div>
+  <div class="eq prose"><span class="tag">(3)</span>Δelo = 400 · log₁₀( p / (1 − p) )        e.g. p = 0.564 → +44.7</div>
+  <div class="prose">
+    <p><strong>suites.</strong> <code>panel</code>: the tordpult target vs every deck in the pool. <code>heldout</code>: the target vs decks never trained on. <code>mirror</code>: tordpult vs tordpult. <code>symmetric</code> / <code>heldout_symmetric</code>: both decks drawn from the same population (train or heldout) — the generalist estimand. <code>by_role</code> splits a panel into <code>as_target</code> (candidate piloting tordpult) and <code>as_field</code>.</p>
+    <p><strong>claim labels.</strong> <span class="k k-meas">measurement</span> observed on the live ladder or in logs · <span class="k k-sim">simulation</span> paired games inside the engine · <span class="k k-syn">synthetic test</span> engineering assertions on constructed fixtures · <span class="k k-pred">prediction / plan</span> estimates and pre-registrations · <span class="k k-int">recorded interpretation</span> a conclusion quoted from APPROACHES.md, an issue, or an audit. nothing on this page is a causal estimate beyond what a single-variable paired a/b licenses within its own suite.</p>
+  </div>
+
+  <details class="drawer wide">
+    <summary>glossary · 18 terms</summary>
+    <div class="body">
+      <div class="tbl-wrap"><table class="compact">
+        <tbody>
+          <tr><td><strong>arceus league</strong></td><td>tcg live's elo ladder, unlocked above the rank-point ladder; every live number here is from it unless marked "rank points".</td></tr>
+          <tr><td><strong>u106-native / u106-live</strong></td><td>the 26.8m-parameter teacher playing with full information, or through the same live mask ditto uses.</td></tr>
+          <tr><td><strong>live mask</strong></td><td><code>LiveObservationMask</code>: the gpu transform that reduces an engine state to what the tcg live client shows.</td></tr>
+          <tr><td><strong>dagger</strong></td><td>imitation where the student's own visited states are relabelled by the teacher.</td></tr>
+          <tr><td><strong>atoms / id_dropout</strong></td><td>printed-program card features / random zeroing of learned card-id embeddings during training.</td></tr>
+          <tr><td><strong>ppo · gae</strong></td><td>proximal policy optimisation · generalised advantage estimation (λ = 0.95).</td></tr>
+          <tr><td><strong>pfsp</strong></td><td>prioritised fictitious self-play: training against a weighted league of past checkpoints.</td></tr>
+          <tr><td><strong>anchor</strong></td><td>a frozen reference opponent mixed into training (15%) and used for in-training mirror evals.</td></tr>
+          <tr><td><strong>pimc · crn</strong></td><td>perfect-information monte carlo over sampled hidden worlds · common random numbers across candidates.</td></tr>
+          <tr><td><strong>exit</strong></td><td>expert iteration: distil the search's choices back into the policy weights.</td></tr>
+          <tr><td><strong>ptop · K · W</strong></td><td>the policy's top move · number of searched candidates · number of sampled worlds.</td></tr>
+          <tr><td><strong>ctde</strong></td><td>centralised training, decentralised execution: privileged information at training time only.</td></tr>
+          <tr><td><strong>V_live · V_priv</strong></td><td>the public value head (served) · the training-only privileged residual critic.</td></tr>
+          <tr><td><strong>v1 · v2 · v3 (me6)</strong></td><td>engine/pool generations: 22 pre-dlr decks · 46 mega decks · 146 post-delta-reign decks.</td></tr>
+          <tr><td><strong>tordpult · hammerpult</strong></td><td>the live dragapult list (nice 2026) · andrew hedrick's 2026 worlds-winning dragapult list.</td></tr>
+          <tr><td><strong>frida</strong></td><td>the instrumentation layer the bridge uses to read client state and make choices.</td></tr>
+          <tr><td><strong>cu</strong></td><td>google colab compute units; the campaign's only paid resource.</td></tr>
+          <tr><td><strong>bt perf elo</strong></td><td>opponent-adjusted bradley–terry rating fitted from live results, eq (2).</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+
+  <details class="drawer wide">
+    <summary>receipts index · every source file this page reads</summary>
+    <div class="body">
+      <ul>
+        <li><strong>status &amp; plan:</strong> <code>APPROACHES.md</code>, <code>AGENTS.md</code>, <code>README.md</code>, issues #1–#14 on <code>zarnab222-dev/ditto</code></li>
+        <li><strong>live:</strong> <code>.cache/elo_history.jsonl</code>, <code>.cache/elo_summary.json</code>, <code>.cache/gist_repo/live.json</code></li>
+        <li><strong>training telemetry:</strong> <code>.cache/gist_repo/metrics.json</code> (exp #9 snapshot)</li>
+        <li><strong>compute:</strong> <code>.cache/colab_ledger.jsonl</code></li>
+        <li><strong>exp #8:</strong> <code>runs/exp08_d4l_exit/phase4_eval/*.json</code>, <code>phase3_exit/exit_log.jsonl</code>, <code>phase3_ppo/ppo_log.jsonl</code>, <code>h4_tordpult_vs_hammerpult.json</code></li>
+        <li><strong>exp #7b:</strong> <code>runs/exp07b_mega_converge/phase4_eval/*.json</code>, <code>phase3_ppo/ppo_log.jsonl</code></li>
+        <li><strong>exp #1–#6:</strong> <code>runs/overnight_04/</code> (incl. <code>SUMMARY.md</code>), <code>runs/exp02_search_flight/</code>, <code>runs/exp03_flight/</code>, <code>runs/exp04_large/</code>, <code>runs/exp05_large_6h/</code>, <code>runs/exp06_large_overnight/</code></li>
+        <li><strong>code:</strong> <code>ptcg_rl/model.py</code>, <code>train_ppo.py</code>, <code>train_exit.py</code>, <code>mask.py</code>, <code>public_belief.py</code>, <code>live_calibration.py</code>, <code>live/pimc.py</code>, <code>live/policy.py</code>, <code>live/hud.py</code>, <code>scripts/test_h8_priv_critic.py</code>, <code>colab/run_exp09_h8_screen_colab.sh</code>, <code>colab/run_exp08_d4l_exit_colab.sh</code></li>
+      </ul>
+      <p class="muted" style="font-size:14px">where two sources disagree, both are shown: the <code>3-large-s</code> record (40 logged vs 39 clean), the h4 json's legacy <code>v2_field</code> keys vs the v3 pool it actually used, and the exp #9 run label ("a100 80gb") vs the gpu the telemetry reports (a100-sxm4-40gb).</p>
+    </div>
+  </details>
+
+  <details class="drawer wide">
+    <summary>compute ledger, line by line</summary>
+    <div class="body">
+      <div class="tbl-wrap"><table class="compact">
+        <thead><tr><th>session</th><th>gpu</th><th>covers</th><th class="n">balance before → after</th><th class="n">cu</th></tr></thead>
+        <tbody>
+          <tr><td><code>local</code></td><td>rtx 3080</td><td>exp #1, #2, h4, h5, h8 preflight, all live play</td><td class="n">—</td><td class="n">0.00</td></tr>
+          <tr><td><code>ditto-exp03</code></td><td>a100-40gb</td><td>exp #3 flight + 5×1k evals (46 min)</td><td class="n">1019.78 → 1013.81</td><td class="n">5.97</td></tr>
+          <tr><td><code>ditto-exp04</code></td><td>a100-40gb</td><td>exp #4 + #5 + #6 (27 nov 21:03 → 28 nov 12:48 utc)</td><td class="n">1013.81 → 885.62</td><td class="n">128.19</td></tr>
+          <tr><td><code>ditto-exp07</code></td><td>l4</td><td>exp #7 (u37) + 8×1k evals</td><td class="n">885.62 → 870.71</td><td class="n">14.91</td></tr>
+          <tr><td><code>ditto-exp07b</code></td><td>a100-80gb</td><td>exp #7b (to 03:03 utc snapshot)</td><td class="n">870.71 → 802.02</td><td class="n">68.69</td></tr>
+          <tr><td><code>ditto-exp07b</code></td><td>a100-80gb</td><td>exp #8 (508.3 min)</td><td class="n">802.02 → 703.98</td><td class="n">98.04</td></tr>
+          <tr class="hl"><td colspan="4"><strong>total through exp #8</strong></td><td class="n"><strong>315.80</strong></td></tr>
+          <tr><td><code>ditto-exp09</code></td><td>a100 (40gb per telemetry)</td><td>exp #9 screen — in flight</td><td class="n">703.98 → ?</td><td class="n">~18 est · 30 cap</td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </details>
+
+  <footer class="colophon">
+    <p><strong>about this page.</strong> written as a design and explainer artifact. every figure is transcribed from the receipts listed above; no new statistical analysis was run to produce it, and interpretations are quoted from the campaign's own records and labeled as such. the exp #9 result did not exist when it was written.</p>
+    <p><strong>colour.</strong> the palette is tuned for green-weak (deutan) vision: good and bad differ in luminance (bright mint vs mid rose) <em>and</em> in shape (filled vs hollow, ▲ vs ▼, ✓ vs ✕, solid vs dashed), and every series is labeled in place or in a legend, so nothing depends on telling hues apart.</p>
+    <p class="mono" style="font-size:12px">snapshot 2026-11-29 13:24 utc · head 07161d9 · <a href="./">live dashboard</a> · <a class="back-top" href="#top">back to top ↑</a></p>
+  </footer>
+</section>
+
+<script>
+/* ---------- data (transcribed from repo receipts; see appendix) ---------- */
+const DATA = {"exitMean":[0.5005,0.4948,0.4945,0.5122,0.4965,0.496],"arceus":[[1,1511,"2-large",1],[2,1498,"2-large",0],[3,1486,"2-large",0],[4,1498,"2-large",1],[5,1484,"2-large",0],[6,1471,"2-large",0],[7,1458,"2-large",0],[8,1470,"2-large",1],[9,1483,"2-large",1],[10,1495,"2-large",1],[11,1482,"2-large",0],[12,1469,"2-large",0],[13,1456,"2-large",0],[14,1443,"2-large",0],[15,1454,"2-large",1],[16,1466,"2-large",1],[17,1477,"2-large",1],[18,1465,"2-large",0],[19,1477,"2-large",1],[20,1489,"2-large",1],[21,1476,"2-large",0],[22,1463,"2-large",0],[23,1474,"2.1-large",1],[24,1461,"2.1-large",0],[25,1472,"2.1-large",1],[26,1484,"2.1-large",1],[27,1496,"2.1-large",1],[28,1509,"2.1-large",1],[29,1521,"2.1-large",1],[30,1534,"2.1-large",1],[31,1547,"2.1-large",1],[32,1534,"2.1-large",0],[33,1520,"2.1-large",0],[34,1532,"2.1-large",1],[35,1519,"2.1-large",0],[36,1530,"2.1-large",1],[37,1517,"2.1-large",0],[38,1504,"2.1-large",0],[39,1517,"2.1-large",1],[40,1530,"2.1-large",1],[41,1542,"2.1-large",1],[42,1529,"2.1-large",0],[43,1517,"2.1-large",0],[44,1504,"2.1-large",0],[45,1516,"2.1-large",1],[46,1503,"2.1-large",0],[47,1490,"2.1-large",0],[48,1478,"2.1-large",0],[49,1489,"2.1-large",1],[50,1476,"2.1-large",0],[51,1488,"2.1-large",1],[52,1500,"2.1-large",1],[53,1512,"2.1-large",1],[54,1499,"2.1-large",0],[55,1511,"2.1-large",1],[56,1497,"2.1-large",0],[57,1485,"2.1-large",0],[58,1496,"2.1-large",1],[59,1508,"2.1-large",1],[60,1521,"2.1-large",1],[61,1507,"2.1-large",0],[62,1519,"2.1-large",1],[63,1530,"2.1-large",1],[64,1542,"2.1-large",1],[65,1528,"2.1-large",0],[66,1515,"2.1-large-s",0],[67,1528,"2.1-large-s",1],[68,1515,"2.1-large-s",0],[69,1526,"2.1-large-s",1],[70,1513,"2.1-large-s",0],[71,1525,"2.1-large-s",1],[72,1512,"2.1-large-s",0],[73,1498,"2.1-large-s",0],[74,1510,"2.1-large-s",1],[75,1522,"2.1-large-s",1],[76,1534,"2.1-large-s",1],[77,1521,"2.1-large-s",0],[78,1509,"2.1-large-s",0],[79,1509,"2.1-large-s",1],[80,1522,"3-large-s",1],[81,1509,"3-large-s",0],[82,1497,"3-large-s",0],[83,1508,"3-large-s",1],[84,1520,"3-large-s",1],[85,1532,"3-large-s",1],[86,1544,"3-large-s",1],[87,1532,"3-large-s",0],[88,1519,"3-large-s",0],[89,1506,"3-large-s",0],[90,1518,"3-large-s",1],[91,1505,"3-large-s",0],[92,1492,"3-large-s",0],[93,1479,"3-large-s",0],[94,1491,"3-large-s",1],[95,1503,"3-large-s",1],[96,1515,"3-large-s",1],[97,1501,"3-large-s",0],[98,1488,"3-large-s",0],[99,1474,"3-large-s",0],[100,1461,"3-large-s",0],[101,1473,"3-large-s",1],[102,1461,"3-large-s",0],[103,1448,"3-large-s",0],[104,1458,"3-large-s",1],[105,1470,"3-large-s",1],[106,1482,"3-large-s",1],[107,1469,"3-large-s",0],[108,1457,"3-large-s",0],[109,1470,"3-large-s",1],[110,1457,"3-large-s",0],[111,1445,"3-large-s",0],[112,1432,"3-large-s",0],[113,1443,"3-large-s",1],[114,1456,"3-large-s",1],[115,1468,"3-large-s",1],[116,1455,"3-large-s",0],[117,1467,"3-large-s",1],[118,1453,"3-large-s",0],[119,1440,"3-large-s",0],[120,1426,"4-large",0],[121,1438,"4-large",1],[122,1450,"4-large",1],[123,1462,"4-large",1]],"start":1500,"ppo7b":[[20,32.8,182.6,-9.7],[40,21.9,186.2,-8.3],[60,44.0,204.1,8.3],[80,43.7,202.2,-4.2],[100,47.2,219.4,-4.2],[120,50.4,207.0,-11.1],[140,46.5,220.4,-13.9],[160,64.7,226.5,-4.2]],"ppo8":[[15,48.3,156.4,-12.5],[30,44.0,158.1,-2.8],[45,36.3,168.4,-2.8],[60,16.7,151.3,9.7],[75,32.1,152.2,-4.2],[90,34.2,132.5,2.8],[100,32.8,167.5,-4.2]],"exit":[[1,0.495,0.478,0.512,0.506,0.486,0.526,0.2721,8408001,false,161.5],[2,0.4925,0.475,0.5095,0.497,0.479,0.516,0.2721,8467434,false,168.0],[3,0.499,0.482,0.515,0.49,0.472,0.508,0.2522,8655153,false,161.1],[4,0.5205,0.502,0.539,0.504,0.483,0.524,0.264,8489796,true,150.1],[5,0.499,0.483,0.515,0.494,0.475,0.513,0.271,8488058,false,152.2],[6,0.505,0.4885,0.5215,0.487,0.467,0.507,0.2619,8636835,false,156.4]],"pending":{"n":124,"model":"4-large","win":0,"opp":"Mega Excadrill"}};
+</script>
+<script>
+(function () {
+  'use strict';
+  var NS = 'http://www.w3.org/2000/svg';
+
+  function E(tag, attrs, parent, text) {
+    var e = document.createElementNS(NS, tag);
+    if (attrs) {
+      for (var k in attrs) {
+        if (Object.prototype.hasOwnProperty.call(attrs, k) && attrs[k] !== undefined && attrs[k] !== null) {
+          e.setAttribute(k, String(attrs[k]));
+        }
+      }
+    }
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  function tip(node, text) { E('title', null, node, text); return node; }
+  function lin(d0, d1, r0, r1) {
+    var s = (r1 - r0) / (d1 - d0);
+    return function (v) { return r0 + (v - d0) * s; };
+  }
+  function svgFor(el, W, H, label) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+    return E('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': label || '' }, el);
+  }
+  function widthOf(el) { return Math.max(300, Math.floor(el.clientWidth || el.getBoundingClientRect().width || 700)); }
+  function pct(v, d) { return (v * 100).toFixed(d === undefined ? 1 : d) + '%'; }
+  function signed(v, d) { var s = v.toFixed(d === undefined ? 1 : d); return (v > 0 ? '+' : (v < 0 ? '−' : '')) + s.replace('-', ''); }
+
+  function marker(g, shape, cx, cy, r) {
+    if (shape === 'diamond' || shape === 'ring-diamond') {
+      var p = [cx, cy - r * 1.3, cx + r * 1.3, cy, cx, cy + r * 1.3, cx - r * 1.3, cy].join(' ');
+      return E('polygon', { points: p, 'class': shape === 'diamond' ? 'c-est-sky' : 'c-est-bad' }, g);
+    }
+    if (shape === 'tri') {
+      var t = [cx, cy - r * 1.25, cx + r * 1.15, cy + r * 0.85, cx - r * 1.15, cy + r * 0.85].join(' ');
+      return E('polygon', { points: t, 'class': 'c-est' }, g);
+    }
+    var cls = shape === 'ring' ? 'c-est-bad' : (shape === 'good' ? 'c-est-good' : 'c-est');
+    return E('circle', { cx: cx, cy: cy, r: r, 'class': cls }, g);
+  }
+
+  /* ---------------- generic forest plot ---------------- */
+  function forest(el, cfg) {
+    var W = widthOf(el);
+    var narrow = W < 560;
+    var labelW = cfg.labelW ? (narrow ? cfg.labelW[0] : cfg.labelW[1]) : (narrow ? 128 : 236);
+    var valW = narrow ? 64 : 96;
+    var rowH = narrow ? 40 : 38;
+    var top = 26, bottom = 30;
+    var H = top + bottom + rowH * cfg.rows.length;
+    var s = svgFor(el, W, H, cfg.label);
+    var x0 = labelW + 8, x1 = W - valW - 6;
+    var x = lin(cfg.domain[0], cfg.domain[1], x0, x1);
+    var step = cfg.tick || 2;
+    for (var tv = Math.ceil(cfg.domain[0] / step) * step; tv <= cfg.domain[1] + 1e-9; tv += step) {
+      var xx = x(tv);
+      E('line', { x1: xx, x2: xx, y1: top - 6, y2: H - bottom + 4, 'class': 'c-grid' }, s);
+      E('text', { x: xx, y: H - bottom + 18, 'text-anchor': 'middle', 'class': 'c-tick' }, s, cfg.tickFmt ? cfg.tickFmt(tv) : tv);
+    }
+    (cfg.refs || []).forEach(function (r, i) {
+      var rx = x(r.v);
+      E('line', { x1: rx, x2: rx, y1: top - 10, y2: H - bottom + 4, 'class': r.cls || 'c-ref' }, s);
+      var anchor = r.anchor || 'middle';
+      E('text', { x: rx + (anchor === 'start' ? 4 : (anchor === 'end' ? -4 : 0)), y: top - 13 - (r.row || 0) * 12, 'text-anchor': anchor, 'class': r.tcls || 'c-ref-t' }, s, r.label);
+    });
+    cfg.rows.forEach(function (row, i) {
+      var cy = top + rowH * i + rowH / 2;
+      var g = E('g', null, s);
+      if (row.hl) E('rect', { x: 0, y: cy - rowH / 2 + 2, width: W, height: rowH - 4, rx: 4, 'class': 'c-hl' }, g);
+      var lab = narrow && row.short ? row.short : row.label;
+      E('text', { x: 0, y: row.sub ? cy - 3 : cy + 4, 'class': 'c-lab-b' }, g, lab);
+      if (row.sub) E('text', { x: 0, y: cy + 12, 'class': 'c-sub' }, g, narrow && row.subShort ? row.subShort : row.sub);
+      var lo = Math.max(cfg.domain[0], row.lo), hi = Math.min(cfg.domain[1], row.hi);
+      E('line', { x1: x(lo), x2: x(hi), y1: cy, y2: cy, 'class': row.ciCls || 'c-ci' }, g);
+      E('line', { x1: x(lo), x2: x(lo), y1: cy - 5, y2: cy + 5, 'class': row.ciCls || 'c-ci' }, g);
+      E('line', { x1: x(hi), x2: x(hi), y1: cy - 5, y2: cy + 5, 'class': row.ciCls || 'c-ci' }, g);
+      marker(g, row.shape || 'circle', x(row.est), cy, narrow ? 5 : 5.5);
+      E('text', { x: W, y: cy + 4, 'text-anchor': 'end', 'class': 'c-val' }, g, row.val);
+      tip(g, row.tip || (row.label + ': ' + row.val));
+    });
+    if (cfg.axisLabel) E('text', { x: (x0 + x1) / 2, y: H - 1, 'text-anchor': 'middle', 'class': 'c-sub' }, s, cfg.axisLabel);
+  }
+
+  /* ---------------- fig 0.1: arceus elo trajectory ---------------- */
+  var LONG = { '2-large': 'Ditto 2-large', '2.1-large': 'Ditto 2.1-large', '2.1-large-s': 'Ditto 2.1-large-s', '3-large-s': 'Ditto 3-large-s', '4-large': 'Ditto 4-large' };
+  var SHORT = { '2-large': '2', '2.1-large': '2.1', '2.1-large-s': '2.1-s', '3-large-s': '3-s', '4-large': '4' };
+  function renderElo(el) {
+    var W = widthOf(el), narrow = W < 560;
+    var H = narrow ? 290 : 350;
+    var m = { l: 40, r: 14, t: 46, b: 32 };
+    var pts = DATA.arceus;
+    var nMax = DATA.pending ? DATA.pending.n : pts[pts.length - 1][0];
+    var x = lin(0.5, nMax + 0.5, m.l, W - m.r);
+    var y = lin(1410, 1560, H - m.b, m.t);
+    var s = svgFor(el, W, H, 'arceus elo by game');
+    var segs = [], cur = null;
+    pts.forEach(function (p) {
+      if (!cur || cur.model !== p[2]) { cur = { model: p[2], a: p[0], b: p[0], w: 0, l: 0 }; segs.push(cur); }
+      cur.b = p[0];
+      if (p[3]) cur.w++; else cur.l++;
+    });
+    if (DATA.pending && cur && cur.model === DATA.pending.model) { cur.b = DATA.pending.n; if (DATA.pending.win) cur.w++; else cur.l++; }
+    segs.forEach(function (g, i) {
+      var xa = x(g.a - 0.5), xb = x(g.b + 0.5);
+      var band = E('rect', { x: xa, y: 4, width: xb - xa, height: H - m.b - 4, 'class': i % 2 ? 'c-band-b' : 'c-band-a' }, s);
+      tip(band, LONG[g.model] + ' · ' + g.w + '–' + g.l + ' (games ' + g.a + '–' + g.b + ')');
+      var wpx = xb - xa;
+      var label = wpx > 108 ? LONG[g.model].toLowerCase() : (wpx > 30 ? SHORT[g.model] : '');
+      if (label) E('text', { x: (xa + xb) / 2, y: 17, 'text-anchor': 'middle', 'class': 'c-band-lab' }, s, label);
+      if (wpx > 44) E('text', { x: (xa + xb) / 2, y: 30, 'text-anchor': 'middle', 'class': 'c-sub' }, s, g.w + '–' + g.l);
+      if (i > 0) E('line', { x1: xa, x2: xa, y1: 4, y2: H - m.b, 'class': 'c-grid', 'stroke-dasharray': '2 3' }, s);
+    });
+    for (var v = 1420; v <= 1560; v += 20) {
+      E('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), 'class': 'c-grid' }, s);
+      E('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end', 'class': 'c-tick' }, s, v);
+    }
+    E('line', { x1: m.l, x2: W - m.r, y1: y(1500), y2: y(1500), 'class': 'c-ref' }, s);
+    var tstep = narrow ? 30 : 20;
+    for (var n = tstep; n <= nMax; n += tstep) {
+      E('text', { x: x(n), y: H - m.b + 18, 'text-anchor': 'middle', 'class': 'c-tick' }, s, n);
+    }
+    E('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end', 'class': 'c-sub' }, s, 'arceus game #');
+    var d = '';
+    var prevY = y(1500);
+    d = 'M' + x(0.5).toFixed(1) + ',' + prevY.toFixed(1);
+    pts.forEach(function (p) { d += ' L' + x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1); });
+    E('path', { d: d, 'class': 'c-line' }, s);
+    var r = narrow ? 2.4 : 3.2;
+    var peak = pts[0];
+    pts.forEach(function (p) { if (p[1] > peak[1]) peak = p; });
+    pts.forEach(function (p, i) {
+      var before = i === 0 ? 1500 : pts[i - 1][1];
+      var c = E('circle', { cx: x(p[0]), cy: y(p[1]), r: r, 'class': p[3] ? 'c-win' : 'c-loss' }, s);
+      tip(c, 'game ' + p[0] + ' · ' + LONG[p[2]] + ' · ' + (p[3] ? 'win' : 'loss') + ' · ' + before + ' → ' + p[1]);
+    });
+    var px = x(peak[0]), py = y(peak[1]);
+    E('polygon', { points: [px, py - 9, px + 4, py - 5, px, py - 1, px - 4, py - 5].join(' '), 'class': 'c-peak' }, s);
+    E('text', { x: px + 7, y: py - 6, 'class': 'c-ref-t-gold' }, s, 'peak ' + peak[1]);
+    if (DATA.pending) {
+      var last = pts[pts.length - 1];
+      var qx = x(DATA.pending.n), qy = y(last[1]);
+      var gq = E('g', null, s);
+      E('line', { x1: x(last[0]), x2: qx, y1: qy, y2: qy + 14, 'class': 'c-hover' }, gq);
+      E('circle', { cx: qx, cy: qy + 14, r: r, 'class': 'c-loss' }, gq);
+      E('text', { x: qx, y: qy + 30, 'text-anchor': 'middle', 'class': 'c-sub' }, gq, '?');
+      tip(gq, 'game ' + DATA.pending.n + ' · ' + LONG[DATA.pending.model] + ' · loss vs ' + DATA.pending.opp + ' · post-game elo not yet recorded');
+    }
+    E('text', { x: m.l + 4, y: H - m.b - 5, 'class': 'c-ref-t' }, s, narrow ? 'dashed = 1500 start' : 'dashed = 1500 start · the 2000 target is far above this frame');
+  }
+
+  /* ---------------- fig 0.2: cu ledger ---------------- */
+  function renderCU(el) {
+    var rows = [
+      { l: 'exp #3', s: 'a100-40gb · flight', v: 5.97 },
+      { l: 'exp #4 + #5 + #6', s: 'a100-40gb · one warm session', v: 128.19, hi: true },
+      { l: 'exp #7', s: 'l4 · u37', v: 14.91 },
+      { l: 'exp #7b', s: 'a100-80gb · 160u', v: 68.69 },
+      { l: 'exp #8', s: 'a100-80gb · 508 min', v: 98.04, hi: true },
+      { l: 'exp #9 (estimate)', s: 'a100 · in flight · 30 cu cap', v: 18, fly: true, cap: 30 }
+    ];
+    var W = widthOf(el), narrow = W < 560;
+    var labelW = narrow ? 118 : 196, rowH = 38, top = 8, bottom = 30;
+    var H = top + bottom + rowH * rows.length;
+    var s = svgFor(el, W, H, 'colab units by experiment');
+    var x = lin(0, 140, labelW + 8, W - (narrow ? 50 : 70));
+    [0, 20, 40, 60, 80, 100, 120, 140].forEach(function (t) {
+      E('line', { x1: x(t), x2: x(t), y1: top, y2: H - bottom, 'class': 'c-grid' }, s);
+      if (!narrow || t % 40 === 0) E('text', { x: x(t), y: H - bottom + 16, 'text-anchor': 'middle', 'class': 'c-tick' }, s, t);
+    });
+    E('text', { x: W, y: H - 2, 'text-anchor': 'end', 'class': 'c-sub' }, s, 'colab units');
+    rows.forEach(function (r, i) {
+      var cy = top + rowH * i + rowH / 2;
+      var g = E('g', null, s);
+      E('text', { x: 0, y: cy - 2, 'class': 'c-lab-b' }, g, r.l);
+      E('text', { x: 0, y: cy + 12, 'class': 'c-sub' }, g, r.s);
+      var w = Math.max(2, x(r.v) - x(0));
+      E('rect', { x: x(0), y: cy - 9, width: w, height: 18, rx: 3, 'class': r.fly ? 'c-bar-fly' : (r.hi ? 'c-bar-hi' : 'c-bar') }, g);
+      if (r.cap) {
+        E('line', { x1: x(r.cap), x2: x(r.cap), y1: cy - 12, y2: cy + 12, 'class': 'c-ref-gold' }, g);
+        E('text', { x: x(r.cap) + 5, y: cy + 4, 'class': 'c-ref-t-gold' }, g, 'cap');
+      }
+      E('text', { x: x(r.cap ? r.cap : r.v) + (r.cap ? 30 : 6), y: cy + 4, 'class': 'c-val' }, g, (r.fly ? '~' : '') + r.v.toFixed(2));
+      tip(g, r.l + ' · ' + r.s + ' · ' + (r.fly ? '~' : '') + r.v.toFixed(2) + ' cu');
+    });
+  }
+
+  /* ---------------- fig 1.2: the gate ---------------- */
+  function renderGate(el) {
+    var W = widthOf(el), narrow = W < 560;
+    var labelW = narrow ? 112 : 210, rowH = 58, top = 20, bottom = 30;
+    var rows = [
+      { l: 'heldout_symmetric', s: '2,000 pairs · primary', est: 52.0, lb: 50.0 },
+      { l: 'tordpult mirror', s: '1,000 pairs · guard', lb: 48.0 }
+    ];
+    var H = top + bottom + rowH * rows.length;
+    var s = svgFor(el, W, H, 'promotion gate thresholds');
+    var x = lin(46, 56, labelW + 8, W - 10);
+    for (var t = 46; t <= 56; t += 1) {
+      E('line', { x1: x(t), x2: x(t), y1: top - 4, y2: H - bottom, 'class': 'c-grid' }, s);
+      if (!narrow || t % 2 === 0) E('text', { x: x(t), y: H - bottom + 16, 'text-anchor': 'middle', 'class': 'c-tick' }, s, t + '%');
+    }
+    E('line', { x1: x(50), x2: x(50), y1: top - 10, y2: H - bottom, 'class': 'c-ref' }, s);
+    E('text', { x: x(50), y: top - 12, 'text-anchor': 'middle', 'class': 'c-ref-t' }, s, '50% = identical policies');
+    rows.forEach(function (r, i) {
+      var cy = top + rowH * i + rowH / 2;
+      var g = E('g', null, s);
+      E('text', { x: 0, y: cy - 2, 'class': 'c-lab-b' }, g, r.l);
+      E('text', { x: 0, y: cy + 12, 'class': 'c-sub' }, g, r.s);
+      E('line', { x1: x(46), x2: x(56), y1: cy, y2: cy, 'class': 'c-axis' }, g);
+      if (r.est) {
+        E('rect', { x: x(r.est), y: cy - 14, width: x(56) - x(r.est), height: 28, rx: 3, 'class': 'c-hl' }, g);
+        E('line', { x1: x(r.est), x2: x(r.est), y1: cy - 16, y2: cy + 16, 'class': 'c-ref-mint' }, g);
+        E('text', { x: x(r.est) + 5, y: cy - 18, 'class': 'dg-mint-t' }, g, 'estimate ≥ ' + r.est.toFixed(1) + '%');
+      }
+      var lbx = x(r.lb);
+      E('polygon', { points: [lbx, cy - 7, lbx + 9, cy, lbx, cy + 7].join(' '), 'class': 'c-est-good' }, g);
+      E('line', { x1: lbx, x2: lbx, y1: cy - 12, y2: cy + 12, 'class': 'c-ref-gold' }, g);
+      E('text', { x: lbx + (r.est ? -4 : 12), y: cy + 26, 'text-anchor': r.est ? 'end' : 'start', 'class': 'c-ref-t-gold' }, g, '95% lower bound > ' + r.lb.toFixed(1) + '%');
+      tip(g, r.l + ': ' + (r.est ? 'point estimate ≥ ' + r.est + '% and ' : '') + '95% lower bound > ' + r.lb + '%');
+    });
+  }
+
+  /* ---------------- fig 2.2: exit rounds ---------------- */
+  function renderExit(el) {
+    var rows = DATA.exit;
+    var W = widthOf(el), narrow = W < 560;
+    var labelW = narrow ? 44 : 70, valW = narrow ? 92 : 150, rowH = 44, top = 34, bottom = 30;
+    var H = top + bottom + rowH * rows.length;
+    var s = svgFor(el, W, H, 'exit rounds vs predecessor');
+    var x = lin(46.5, 54.5, labelW + 6, W - valW - 8);
+    for (var t = 47; t <= 54; t += 1) {
+      E('line', { x1: x(t), x2: x(t), y1: top - 6, y2: H - bottom + 2, 'class': 'c-grid' }, s);
+      E('text', { x: x(t), y: H - bottom + 17, 'text-anchor': 'middle', 'class': 'c-tick' }, s, t + (narrow ? '' : '%'));
+    }
+    E('line', { x1: x(49.5), x2: x(49.5), y1: top - 12, y2: H - bottom + 2, 'class': 'c-ref' }, s);
+    E('text', { x: x(49.5) - 4, y: top - 16, 'text-anchor': 'end', 'class': 'c-ref-t' }, s, 'min ≥ 49.5');
+    E('line', { x1: x(50.4), x2: x(50.4), y1: top - 12, y2: H - bottom + 2, 'class': 'c-ref-gold' }, s);
+    E('text', { x: x(50.4) + 4, y: top - 16, 'class': 'c-ref-t-gold' }, s, 'mean ≥ 50.4');
+    rows.forEach(function (r, i) {
+      var cy = top + rowH * i + rowH / 2;
+      var g = E('g', null, s);
+      var acc = r[9];
+      if (acc) E('rect', { x: 0, y: cy - rowH / 2 + 2, width: W, height: rowH - 4, rx: 4, 'class': 'c-hl' }, g);
+      E('text', { x: 0, y: cy + 4, 'class': 'c-lab-b' }, g, 'r' + r[0]);
+      var yp = cy - 7, ym = cy + 7;
+      E('line', { x1: x(r[2] * 100), x2: x(r[3] * 100), y1: yp, y2: yp, 'class': 'c-ci' }, g);
+      marker(g, 'tri', x(r[1] * 100), yp, 4.6);
+      E('line', { x1: x(r[5] * 100), x2: x(r[6] * 100), y1: ym, y2: ym, 'class': 'c-ci' }, g);
+      marker(g, acc ? 'good' : 'circle', x(r[4] * 100), ym, 4.2);
+      var mean = DATA.exitMean[i];
+      E('text', { x: W, y: cy - 2, 'text-anchor': 'end', 'class': 'c-val' }, g, 'mean ' + pct(mean, 2));
+      E('text', { x: W, y: cy + 12, 'text-anchor': 'end', 'class': acc ? 'dg-mint-t' : 'dg-rose-t' }, g, acc ? '✓ accepted' : '✕ rejected');
+      tip(g, 'round ' + r[0] + ' · panel ' + pct(r[1], 2) + ' [' + pct(r[2]) + ', ' + pct(r[3]) + '] · mirror ' + pct(r[4], 2) + ' [' + pct(r[5]) + ', ' + pct(r[6]) + '] · overrides ' + pct(r[7]) + ' · ' + (r[8] / 1e6).toFixed(2) + 'm positions · vs u106-live ' + signed(r[10]) + ' elo');
+    });
+  }
+
+  /* ---------------- fig 2.3: exp #8 phase 4 ---------------- */
+  function renderP4(el) {
+    var R = [
+      ['v3 panel vs ditto 3', '146 decks', 51.35, 49.3, 53.4, '+9.4', 'circle'],
+      ['v3 heldout vs ditto 3', '26 unseen decks', 49.7, 47.3, 52.1, '−2.1', 'circle'],
+      ['v2 panel vs ditto 3', '46 decks', 49.9, 47.5, 52.3, '−0.7', 'circle'],
+      ['mirror vs ditto 3', 'tordpult', 49.5, 47.0, 51.9, '−3.5', 'circle'],
+      ['v3 panel vs phase a', 'pure exit ablation', 50.15, 48.3, 51.9, '+1.0', 'ring', true],
+      ['mirror vs phase a', 'pure exit ablation', 50.4, 48.5, 52.3, '+2.8', 'ring', true]
+    ];
+    forest(el, {
+      label: 'exp 8 phase 4 head-to-head suites',
+      domain: [45, 56], tick: 1, tickFmt: function (v) { return v + '%'; },
+      refs: [{ v: 50, label: '50% parity' }],
+      rows: R.map(function (r) {
+        return { label: r[0], sub: r[1], est: r[2], lo: r[3], hi: r[4], val: r[2].toFixed(2) + '% · ' + r[5], shape: r[6], hl: r[7],
+          tip: r[0] + ' (' + r[1] + '): ' + r[2] + '% [' + r[3] + ', ' + r[4] + '] · ' + r[5] + ' elo' };
+      })
+    });
+  }
+
+  /* ---------------- fig 2.4: live perf ---------------- */
+  function renderPerf(el) {
+    var R = [
+      { label: 'Ditto 2-large', sub: 'greedy · 22 g', est: 1443.2, lo: 1297.2, hi: 1589.3, shape: 'good', val: '1443' },
+      { label: 'Ditto 2.1-large', sub: 'greedy · 43 g', est: 1563.7, lo: 1458.2, hi: 1669.3, shape: 'good', val: '1564', hl: true },
+      { label: 'Ditto 2.1-large-s', sub: 'search (20-step) · 14 g', est: 1517.1, lo: 1334.9, hi: 1699.3, shape: 'ring-diamond', val: '1517' },
+      { label: 'Ditto 3-large-s', sub: 'search (repaired) · ledger 40 g', est: 1450.7, lo: 1342.0, hi: 1559.4, shape: 'ring-diamond', val: '1451' },
+      { label: 'Ditto 3-large-s', sub: 'audit · 39 clean g · ±1.96×57', est: 1469, lo: 1357.3, hi: 1580.7, shape: 'ring-diamond', val: '1469' },
+      { label: 'Ditto 4-large', sub: 'greedy · 4 g (n too small)', est: 1625.1, lo: 1231.3, hi: 2018.8, shape: 'good', val: '1625?' }
+    ];
+    R.forEach(function (r) { r.short = r.label.replace('Ditto ', ''); r.tip = r.label + ' · ' + r.sub + ' · perf ' + r.est + ' [' + r.lo + ', ' + r.hi + ']'; });
+    forest(el, {
+      label: 'live opponent-adjusted performance elo',
+      domain: [1200, 2050], tick: 100, labelW: [126, 236],
+      tickFmt: function (v) { return (v % 200 === 0) ? v : ''; },
+      refs: [{ v: 1500, label: '1500 start' }, { v: 2000, label: 'target 2000', cls: 'c-ref-gold', tcls: 'c-ref-t-gold', anchor: 'end' }],
+      rows: R
+    });
+  }
+
+  /* ---------------- fig 2.5: search evidence ---------------- */
+  function renderSearch(el) {
+    var R = [
+      { label: 'exp #2 nativeforest', sub: 'B=400 · vs greedy · 240 g', est: 47.5, lo: 42.92, hi: 52.08, val: '47.5% · −17.4', shape: 'ring' },
+      { label: 'exp #6 nativeforest a', sub: 'visits · 2.1-large · 64 g', est: 46.88, lo: 42.19, hi: 50.0, val: '46.9% · −21.7', shape: 'ring' },
+      { label: 'exp #6 nativeforest b', sub: 'value · 2.1-large · 64 g', est: 43.75, lo: 34.38, hi: 53.12, val: '43.8% · −43.7', shape: 'ring' },
+      { label: 'exp #6 crn-pimc', sub: 'next turn · 2.1-large · 64 g', est: 60.94, lo: 50.0, hi: 71.88, val: '60.9% · +77.2', shape: 'good' },
+      { label: 'exp #8 exit vs phase a', sub: 'v3 panel · 1,000 g', est: 50.15, lo: 48.3, hi: 51.9, val: '50.2% · +1.0', shape: 'circle', hl: true },
+      { label: 'exp #8 exit vs phase a', sub: 'mirror · 1,000 g', est: 50.4, lo: 48.5, hi: 52.3, val: '50.4% · +2.8', shape: 'circle', hl: true }
+    ];
+    R.forEach(function (r) { r.tip = r.label + ' (' + r.sub + '): ' + r.est + '% [' + r.lo + ', ' + r.hi + ']'; });
+    forest(el, {
+      label: 'offline search results', domain: [32, 74], tick: 4, tickFmt: function (v) { return v + '%'; },
+      refs: [{ v: 50, label: '50% = no effect' }], rows: R
+    });
+  }
+
+  /* ---------------- fig 2.6: h4 ---------------- */
+  function renderH4(el) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+    var a = document.createElement('div'); el.appendChild(a);
+    var b = document.createElement('div'); b.style.marginTop = '14px'; el.appendChild(b);
+    forest(a, {
+      label: 'h4 deck scores', domain: [48, 82], tick: 4, tickFmt: function (v) { return v + '%'; },
+      refs: [{ v: 50, label: '50%' }],
+      rows: [
+        { label: 'hammerpult vs tordpult', short: 'hammer vs tord', sub: 'direct mirror h2h · 500 g', est: 56.2, lo: 52.0, hi: 60.4, val: '56.2% · +43.3', shape: 'good', tip: 'hammerpult vs tordpult h2h: 56.2% [52.0, 60.4], 281–219, +43.3 elo [+13.9, +73.3]' },
+        { label: 'tordpult vs field', short: 'tord vs field', sub: '145 v3 decks · 500 g', est: 75.8, lo: 71.8, hi: 79.7, val: '75.8%', shape: 'circle', tip: 'tordpult vs 145-deck v3 field: 75.8% [71.8, 79.7], 375–117 (8 cens)' },
+        { label: 'hammerpult vs field', short: 'hammer vs field', sub: '145 v3 decks · 500 g', est: 73.3, lo: 69.2, hi: 77.3, val: '73.3%', shape: 'circle', tip: 'hammerpult vs 145-deck v3 field: 73.3% [69.2, 77.3], 361–128 (11 cens)' }
+      ]
+    });
+    forest(b, {
+      label: 'h4 paired field delta', domain: [-10, 10], tick: 2, tickFmt: function (v) { return (v > 0 ? '+' : '') + v; },
+      refs: [{ v: 0, label: '0 = same strength' }],
+      axisLabel: 'hammerpult − tordpult vs the field, percentage points',
+      rows: [{ label: 'paired field Δ', sub: 'hammer − tord · per pair', est: -2.5, lo: -6.8, hi: 1.9, val: '−2.5 pts', shape: 'ring', tip: 'paired field delta (hammer − tord): −2.5 pts [−6.8, +1.9]' }]
+    });
+  }
+
+  /* ---------------- fig 3.1: pool growth ---------------- */
+  function renderPool(el) {
+    var rows = [
+      { l: 'v1', s: 'pre-dlr · exp #1–#6', tr: 16, ho: 6 },
+      { l: 'v2', s: 'mega meta · exp #7/#7b', tr: 34, ho: 12 },
+      { l: 'v3 (me6)', s: 'post-delta-reign · exp #8–#9', tr: 120, ho: 26 }
+    ];
+    var W = widthOf(el), narrow = W < 560;
+    var labelW = narrow ? 104 : 196, rowH = 44, top = 8, bottom = 34;
+    var H = top + bottom + rowH * rows.length;
+    var s = svgFor(el, W, H, 'deck pool size by engine generation');
+    var defs = E('defs', null, s);
+    var pat = E('pattern', { id: 'hatch', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+    E('rect', { width: 6, height: 6, fill: 'rgba(122,174,230,0.10)' }, pat);
+    E('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: 'rgba(122,174,230,0.75)', 'stroke-width': 2 }, pat);
+    var x = lin(0, 150, labelW + 8, W - (narrow ? 40 : 56));
+    [0, 25, 50, 75, 100, 125, 150].forEach(function (t) {
+      E('line', { x1: x(t), x2: x(t), y1: top, y2: H - bottom, 'class': 'c-grid' }, s);
+      if (!narrow || t % 50 === 0) E('text', { x: x(t), y: H - bottom + 16, 'text-anchor': 'middle', 'class': 'c-tick' }, s, t);
+    });
+    rows.forEach(function (r, i) {
+      var cy = top + rowH * i + rowH / 2;
+      var g = E('g', null, s);
+      E('text', { x: 0, y: cy - 2, 'class': 'c-lab-b' }, g, r.l);
+      E('text', { x: 0, y: cy + 12, 'class': 'c-sub' }, g, r.s);
+      E('rect', { x: x(0), y: cy - 10, width: x(r.tr) - x(0), height: 20, rx: 3, 'class': 'c-bar-hi' }, g);
+      E('rect', { x: x(r.tr), y: cy - 10, width: x(r.tr + r.ho) - x(r.tr), height: 20, rx: 3, fill: 'url(#hatch)', stroke: 'rgba(122,174,230,0.8)' }, g);
+      E('text', { x: x(r.tr + r.ho) + 6, y: cy + 4, 'class': 'c-val' }, g, r.tr + r.ho);
+      tip(g, r.l + ': ' + (r.tr + r.ho) + ' decks (' + r.tr + ' train incl. target, ' + r.ho + ' heldout)');
+    });
+    var ly = H - 6;
+    E('rect', { x: labelW + 8, y: ly - 9, width: 12, height: 10, rx: 2, 'class': 'c-bar-hi' }, s);
+    E('text', { x: labelW + 24, y: ly, 'class': 'c-sub' }, s, 'train');
+    E('rect', { x: labelW + 70, y: ly - 9, width: 12, height: 10, rx: 2, fill: 'url(#hatch)', stroke: 'rgba(122,174,230,0.8)' }, s);
+    E('text', { x: labelW + 86, y: ly, 'class': 'c-sub' }, s, 'heldout (hatched)');
+  }
+
+  /* ---------------- fig 3.2: ppo curves ---------------- */
+  function smallLines(el, title, series, xMax) {
+    var W = widthOf(el), narrow = W < 420;
+    var H = 230, m = { l: 40, r: narrow ? 70 : 86, t: 24, b: 28 };
+    var s = svgFor(el, W, H, title);
+    var x = lin(0, xMax, m.l, W - m.r);
+    var y = lin(-40, 240, H - m.b, m.t);
+    E('text', { x: m.l, y: 14, 'class': 'c-lab-b' }, s, title);
+    for (var v = -40; v <= 240; v += 40) {
+      E('line', { x1: m.l, x2: W - m.r, y1: y(v), y2: y(v), 'class': v === 0 ? 'c-ref' : 'c-grid' }, s);
+      E('text', { x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end', 'class': 'c-tick' }, s, v > 0 ? '+' + v : v);
+    }
+    var xs = xMax > 120 ? 40 : 25;
+    for (var u = 0; u <= xMax; u += xs) E('text', { x: x(u), y: H - m.b + 16, 'text-anchor': 'middle', 'class': 'c-tick' }, s, u);
+    E('text', { x: W - m.r, y: H - 2, 'text-anchor': 'end', 'class': 'c-sub' }, s, 'update');
+    var defs = [
+      { idx: 2, cls: 'c-line', name: 'vs u106-live' },
+      { idx: 1, cls: 'c-line-2', name: 'vs u106-native' },
+      { idx: 3, cls: 'c-line-3', name: 'vs anchor mirror' }
+    ];
+    defs.forEach(function (d) {
+      var path = '';
+      series.forEach(function (p, i) { path += (i ? ' L' : 'M') + x(p[0]).toFixed(1) + ',' + y(p[d.idx]).toFixed(1); });
+      E('path', { d: path, 'class': d.cls }, s);
+      series.forEach(function (p) {
+        var c = E('circle', { cx: x(p[0]), cy: y(p[d.idx]), r: 2.4, style: 'fill:var(--bg);stroke:var(--ink-2);stroke-width:1.2' }, s);
+        tip(c, title + ' · u' + p[0] + ' · ' + d.name + ' ' + signed(p[d.idx]) + ' elo');
+      });
+      var lp = series[series.length - 1];
+      E('text', { x: W - m.r + 6, y: y(lp[d.idx]) + 4, 'class': 'c-sub' }, s, signed(lp[d.idx]) + ' ' + (narrow ? d.name.replace('vs ', '').replace('u106-', '') : d.name.replace('vs ', '')));
+    });
+  }
+  function renderPPO(el) {
+    while (el.firstChild) el.removeChild(el.firstChild);
+    var wrap = document.createElement('div');
+    wrap.style.display = 'grid';
+    wrap.style.gap = '14px';
+    wrap.style.gridTemplateColumns = widthOf(el) > 760 ? '1fr 1fr' : '1fr';
+    el.appendChild(wrap);
+    var a = document.createElement('div'), b = document.createElement('div');
+    wrap.appendChild(a); wrap.appendChild(b);
+    smallLines(a, 'exp #7b · Ditto 3-large', DATA.ppo7b, 160);
+    smallLines(b, 'exp #8 phase a · Ditto 4-large', DATA.ppo8, 100);
+  }
+
+  /* ---------------- fig 5.1: vs u106-native ---------------- */
+  function renderNative(el) {
+    var R = [
+      ['exp #1', 'med · ppo · 2,000 g', 48.78, 46.93, 50.62, '−8.5'],
+      ['exp #3', 'med · 30u flight', 52.9, 50.6, 55.25, '+20.2'],
+      ['exp #4', 'large · 30u flight', 51.8, 49.4, 54.2, '+12.5'],
+      ['exp #5', 'Ditto 2-large', 59.65, 57.05, 62.3, '+67.9'],
+      ['exp #6', 'Ditto 2.1-large', 61.05, 58.5, 63.65, '+78.1'],
+      ['exp #7b', 'Ditto 3-large', 60.4, 57.9, 62.85, '+73.3'],
+      ['exp #8', 'Ditto 4-large', 58.65, 56.1, 61.2, '+60.7']
+    ];
+    forest(el, {
+      label: 'score vs u106-native on v1 panel', domain: [44, 66], tick: 2, tickFmt: function (v) { return v % 4 === 0 ? v + '%' : ''; },
+      refs: [{ v: 50, label: '50% = teacher parity' }],
+      labelW: [112, 200],
+      rows: R.map(function (r) {
+        return { label: r[0], sub: r[1], est: r[2], lo: r[3], hi: r[4], val: r[2].toFixed(1) + '% · ' + r[5], shape: (r[3] > 50 ? 'good' : 'circle'), hl: r[0] === 'exp #6',
+          tip: r[0] + ' (' + r[1] + '): ' + r[2] + '% [' + r[3] + ', ' + r[4] + '] · ' + r[5] + ' elo' };
+      })
+    });
+  }
+
+  var RENDER = { elo: renderElo, cu: renderCU, gate: renderGate, exit: renderExit, p4: renderP4, perf: renderPerf, search: renderSearch, h4: renderH4, pool: renderPool, ppo: renderPPO, native: renderNative };
+  var lastW = {};
+  function renderAll(force) {
+    var nodes = document.querySelectorAll('[data-chart]');
+    for (var i = 0; i < nodes.length; i++) {
+      var el = nodes[i], key = el.getAttribute('data-chart'), fn = RENDER[key];
+      if (!fn) continue;
+      var w = el.clientWidth;
+      if (!force && lastW[key + i] === w) continue;
+      lastW[key + i] = w;
+      try { fn(el); } catch (err) {
+        el.textContent = 'chart failed to render: ' + (err && err.message ? err.message : err);
+        if (window.console) console.error(err);
+      }
+    }
+  }
+  var rt = null;
+  window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { renderAll(false); }, 160); });
+
+  /* ---------------- toc highlight ---------------- */
+  function initToc() {
+    var links = document.querySelectorAll('.toc a[href^="#"]');
+    var map = {};
+    for (var i = 0; i < links.length; i++) map[links[i].getAttribute('href').slice(1)] = links[i];
+    var mob = document.querySelector('.mobile-toc');
+    if (mob) {
+      var ml = mob.querySelectorAll('a');
+      for (var j = 0; j < ml.length; j++) ml[j].addEventListener('click', function () { mob.removeAttribute('open'); });
+    }
+    if (!('IntersectionObserver' in window)) return;
+    var sections = document.querySelectorAll('section.chapter');
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (en.isIntersecting) {
+          for (var k in map) map[k].classList.remove('active');
+          if (map[en.target.id]) map[en.target.id].classList.add('active');
+        }
+      });
+    }, { rootMargin: '-35% 0px -60% 0px', threshold: 0 });
+    for (var s = 0; s < sections.length; s++) io.observe(sections[s]);
+  }
+
+  function boot() { renderAll(true); initToc(); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { renderAll(true); });
+})();
+
+</script>
+
+</main>
+</div>
+</body>
+</html>

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ditto court · ranked Arceus tracker &amp; live board</title>
+  <meta name="description" content="Standalone Ditto 6 Ranked Arceus tracker modeled after Training Court: clean W-L, matchup matrix, Elo trajectory, and real-time Pokemon TCG tabletop board." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a class="wordmark" href="/">ditto court</a>
+        <span class="heartbeat" id="heartbeat">connecting...</span>
+      </div>
+      <div class="controls-group">
+        <div class="seg" id="scope-seg" role="radiogroup" aria-label="model scope">
+          <button type="button" role="radio" aria-checked="true" data-scope="spece">Spec-E</button>
+          <button type="button" role="radio" aria-checked="false" data-scope="d6">All Ditto 6</button>
+          <button type="button" role="radio" aria-checked="false" data-scope="all">All history</button>
+        </div>
+        <a class="ext-link" href="https://ditto-tracker.vercel.app" target="_blank" rel="noopener">training deck</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="shell">
+    <!-- 1. LIVE POKEMON TCG TABLETOP BOARD -->
+    <section class="section" id="sec-board" aria-label="Live match tabletop">
+      <div class="sec-head">
+        <h1 id="board-title">live tabletop</h1>
+        <div class="sec-meta" id="board-meta">polling every 15s · blank beats stale</div>
+      </div>
+      <div class="playmat" id="playmat">
+        <div class="standby-box">connecting to live Ranked feed...</div>
+      </div>
+    </section>
+
+    <!-- 2. TRAINING COURT RECORD SUMMARY STRIP -->
+    <section class="section" id="sec-summary" aria-label="Ranked record summary">
+      <div class="sec-head">
+        <h2 id="summary-title">ranked record</h2>
+        <div class="sec-meta" id="summary-meta">measurement · clean ranked games</div>
+      </div>
+      <div class="kpi-strip" id="kpi-strip"></div>
+    </section>
+
+    <!-- 3. TRAINING COURT MATCHUP MATRIX -->
+    <section class="section" id="sec-matchups" aria-label="Matchup breakdown">
+      <div class="sec-head tools-head">
+        <h2>matchup spread</h2>
+        <div class="sec-tools">
+          <div class="sec-meta" id="matchup-meta">click any archetype to filter the match log</div>
+          <span class="export-status" id="export-status" role="status" aria-live="polite"></span>
+          <div class="export-wrap" id="export-wrap">
+            <button type="button" class="tool-btn" id="export-btn" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu" disabled>
+              <span>export spread</span><span class="tool-caret" aria-hidden="true">▾</span>
+            </button>
+            <div class="export-menu" id="export-menu" role="menu" aria-label="export matchup spread" hidden>
+              <button type="button" role="menuitem" tabindex="-1" class="is-primary" data-export="png"><span class="ex-label">download png</span><span class="ex-hint">2x image</span></button>
+              <button type="button" role="menuitem" tabindex="-1" data-export="csv"><span class="ex-label">copy csv</span><span class="ex-hint">spreadsheet</span></button>
+              <button type="button" role="menuitem" tabindex="-1" data-export="md"><span class="ex-label">copy markdown</span><span class="ex-hint">github · discord</span></button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table class="tc-table" id="matchup-table">
+          <thead>
+            <tr>
+              <th data-sort="archetype" class="sortable">opponent archetype</th>
+              <th data-sort="games" class="sortable num">record</th>
+              <th data-sort="wr" class="sortable num">win rate</th>
+              <th class="bar-col">w / l split</th>
+              <th class="num hide-sm">going 1st</th>
+              <th class="num hide-sm">going 2nd</th>
+              <th class="num hide-xs">avg turns</th>
+            </tr>
+          </thead>
+          <tbody id="matchup-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. ELO TRAJECTORY + TRAINING COURT MATCH LOG -->
+    <section class="section" id="sec-elo" aria-label="Arceus Elo trajectory">
+      <div class="sec-head">
+        <h2>Arceus Elo trajectory</h2>
+        <div class="sec-meta" id="elo-meta">target band 1,850 to 2,000 Elo</div>
+      </div>
+      <div class="elo-panel">
+        <div class="elo-readout" id="elo-readout">hover or focus chart to inspect rated games</div>
+        <div class="elo-chart-wrap" id="elo-chart" tabindex="0" role="img" aria-label="Arceus Elo over ranked games"></div>
+      </div>
+    </section>
+
+    <section class="section" id="sec-log" aria-label="Match log">
+      <div class="sec-head log-head">
+        <div class="log-title-row">
+          <h2>match log</h2>
+          <span class="active-filter" id="arch-filter-pill" hidden></span>
+        </div>
+        <div class="log-controls">
+          <div class="seg" id="res-seg" role="radiogroup" aria-label="result filter">
+            <button type="button" role="radio" aria-checked="true" data-res="all">All</button>
+            <button type="button" role="radio" aria-checked="false" data-res="win">Wins</button>
+            <button type="button" role="radio" aria-checked="false" data-res="loss">Losses</button>
+          </div>
+          <label class="toggle-clean">
+            <input type="checkbox" id="show-dirty" />
+            <span>include dirty</span>
+          </label>
+        </div>
+      </div>
+      <div class="match-list" id="match-list"></div>
+      <div class="log-more-wrap" id="log-more-wrap" hidden>
+        <button type="button" class="more-btn" id="log-more-btn">show more games</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <span>ditto court · pure from-scratch Ditto 6 Ranked Arceus tracker · live feed via GitHub Gist</span>
+      <span>deutan-safe encoding: cerulean blue + W circle = win/Ditto, amber-orange + L diamond = loss/opponent, violet + square = tie/search</span>
+    </div>
+  </footer>
+
+  <script src="/js/app.js"></script>
+</body>
+</html>

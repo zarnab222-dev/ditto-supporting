@@ -1,0 +1,282 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ditto 6 · scaling a pure self-play transformer</title>
+  <meta name="description" content="Ditto 6 learned the Pokémon TCG from +1 / -1 alone. this is how its transformer brain grew 4.04×, and how the bigger brain won Cycle 4.">
+  <meta name="theme-color" content="#090c12">
+  <meta name="color-scheme" content="dark">
+  <link rel="preload" href="/fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/ditto6-3d/css/style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="/ditto6-3d/js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#workbench">skip to the 3d workbench</a>
+
+  <!-- corner header: hidden + inert at p=0, revealed once the cover is left behind -->
+  <header id="corner" class="corner" inert>
+    <button class="brand-mark" type="button" data-action="top" aria-label="ditto 6, back to the top">ditto 6</button>
+    <nav class="corner-actions" aria-label="ditto suite">
+      <a class="btn btn-ghost" href="#workbench" data-action="workbench">3d workbench</a>
+      <a class="btn btn-nav" href="/">observatory</a>
+      <a class="btn btn-nav" href="/tracker">ranked tracker</a>
+      <a class="btn btn-nav" href="/ditto6-3d" aria-current="page">3d explainer</a>
+      <a class="btn btn-nav" href="/nightly">nightly</a>
+    </nav>
+  </header>
+
+  <!-- fixed 4K parallax stage: every transform is a pure function of scroll progress -->
+  <div id="stage" class="stage">
+    <div id="stage-loader" class="stage-loader" role="status" aria-live="polite"><span>loading the gallery</span></div>
+
+    <div class="scene" id="s1" data-scene="s1">
+      <div class="plane plane-scene" data-layer="scene"><img src="/ditto6-3d/assets/layers/s1-scene-3840.webp" alt="" fetchpriority="high" draggable="false"></div>
+      <h1 class="cover-title" data-qa-label="cover title">DITTO 6</h1>
+      <div class="seam seam-top"></div><div class="seam seam-bottom"></div>
+    </div>
+
+    <div class="scene" id="s2" data-scene="s2">
+      <div class="plane plane-scene" data-layer="scene"><img src="/ditto6-3d/assets/layers/s2-scene-3840.webp" alt="" fetchpriority="low" draggable="false"></div>
+      <div class="seam seam-top"></div><div class="seam seam-bottom"></div>
+    </div>
+
+    <div class="scene" id="s3" data-scene="s3">
+      <div class="plane plane-scene" data-layer="scene"><img src="/ditto6-3d/assets/layers/s3-scene-3840.webp" alt="" fetchpriority="low" draggable="false"></div>
+      <div class="seam seam-top"></div><div class="seam seam-bottom"></div>
+    </div>
+
+    <div class="scene" id="s4" data-scene="s4">
+      <div class="plane plane-scene" data-layer="scene"><img src="/ditto6-3d/assets/layers/s4-scene-3840.webp" alt="" fetchpriority="low" draggable="false"></div>
+      <div class="seam seam-top"></div><div class="seam seam-bottom"></div>
+    </div>
+
+    <div class="copy-layer">
+      <!-- cover -->
+      <div class="beat beat-cover" data-beat="cover">
+        <p class="cover-line">from +1 / -1 alone: scaling a pure self-play transformer <span class="num">4.04×</span></p>
+      </div>
+
+      <!-- chapter 2: genesis -->
+      <article class="beat beat-left" data-beat="s2a" aria-labelledby="h-s2a">
+        <h2 id="h-s2a">nothing in it but wins and losses</h2>
+        <p>Ditto 6 starts from random weights and learns the Pokémon TCG by playing itself. no human games to copy, no shaped rewards, no card-specific rules: every gradient traces back to a +1 or a -1 at the end of a game.</p>
+        <p>a league keeps it sharp. asymmetric exploiters hunt the incumbent's blind spots, and the specialist that survives them takes the crown.</p>
+        <ol class="league" aria-label="the pure Ditto 6 league so far">
+          <li>Stage 2E u1100</li><li>Tick 1 u80</li><li>Spec-A*</li><li>Spec-B*</li><li>Spec-C*</li><li>Spec-D Large u240</li>
+        </ol>
+      </article>
+
+      <article class="beat beat-left" data-beat="s2b" aria-labelledby="h-s2b">
+        <h2 id="h-s2b">good habits nobody taught it</h2>
+        <p>nobody told it that a second energy it can't use is wasted. it worked that out from the score alone, and then a faster engine let it play far more games.</p>
+        <dl class="stats">
+          <div class="stat">
+            <dt>conditional duplicate-energy errors, Tick 1 to Spec-D Large u240 on the same 160-game probe. greedy play hit 0.00% from Spec-B* on</dt>
+            <dd><span class="num">50.43%</span><span class="arrow" aria-hidden="true">→</span><span class="num">0.60%</span></dd>
+          </div>
+          <div class="stat">
+            <dt>self-play decisions per second: fastenc on an A100, then prizeline 3baebc3, a standalone Rust rules engine, on a Colab G4 Blackwell</dt>
+            <dd><span class="num">1,151</span><span class="arrow" aria-hidden="true">→</span><span class="num">8,967</span></dd>
+          </div>
+        </dl>
+        <p class="tag">energy probe vs Ditto 5.2: post-hoc eval-only yardstick, zero training contamination</p>
+      </article>
+
+      <article class="beat beat-left beat-chart" data-beat="s2c" aria-labelledby="h-s2c">
+        <h2 id="h-s2c">every cycle closed the gap</h2>
+        <p>Elo against Ditto 5.2, a frozen yardstick that never touched training. the field crossed parity by Spec-A u160, and search added <span class="num">+81.5</span> mirror Elo to Spec-C*. greedy Spec-D Large u240 ties the mirror and hits <span class="num">+243.1</span> on the field.</p>
+        <figure class="chart-figure">
+          <div class="chart-host" id="lineage-chart" data-chart="lineage"></div>
+          <figcaption class="chart-key">
+            <span class="key-item"><svg viewBox="0 0 34 12" aria-hidden="true"><line x1="1" y1="6" x2="33" y2="6" class="k-field"/><circle cx="17" cy="6" r="4" class="k-field-dot"/></svg>70/30 field, filled</span>
+            <span class="key-item"><svg viewBox="0 0 34 12" aria-hidden="true"><line x1="1" y1="6" x2="33" y2="6" class="k-mirror"/><circle cx="17" cy="6" r="3.6" class="k-mirror-dot"/></svg>direct mirror, hollow</span>
+          </figcaption>
+        </figure>
+        <p class="tag">measurement: paired seat-swapped clusters, 95% bootstrap CIs. Ditto 5.2 is a post-hoc eval-only yardstick, zero training contamination</p>
+      </article>
+
+      <!-- chapter 3: the Med ceiling -->
+      <article class="beat beat-right" data-beat="s3a" aria-labelledby="h-s3a">
+        <h2 id="h-s3a">the Med brain ran out of room</h2>
+        <p>by Cycle 3 more training stopped buying more skill. three separate signals pointed at capacity, not effort.</p>
+        <ul class="signals">
+          <li><span class="num">+156.3 → +45.1</span><span>mirror Elo per promotion fell 3× from Spec-B* to Spec-C*</span></li>
+          <li><span class="num">-0.81 / -1.76 pp</span><span>the held-out 26 lists went flat, both CIs straddle zero</span></li>
+          <li><span class="num">50.59 / 49.41 / 50.98 / 49.22%</span><span>all 4 Med <span class="ident">ExIt</span> R1 arms came back a clean null across a 50× KL sweep</span></li>
+        </ul>
+        <p class="tag">measurement: 256-cluster paired mirrors, 0 censored</p>
+      </article>
+
+      <article class="beat beat-right beat-chart" data-beat="s3b" aria-labelledby="h-s3b">
+        <h2 id="h-s3b">most of Med is a lookup table</h2>
+        <p>Med spends 59.0% of its 9.67M parameters on embeddings and only 27.2% on the transformer body that does the thinking. Large flips the ratio: 51.5% body, 10.65M parameters, 4.04× the brain for 2.14× the size.</p>
+        <div class="anatomy" id="anatomy"></div>
+      </article>
+
+      <!-- chapter 6: finale -->
+      <article class="beat beat-finale" data-beat="s4" aria-labelledby="h-s4">
+        <h2 id="h-s4">the verdict: capacity was the ceiling</h2>
+        <p><span class="ident">Spec-D Large</span> u240 is promoted: <span class="num">62.70%</span> vs Spec-C* (+90.2 Elo, 0 aborts) and <span class="num">+3.15 pp [+0.16, +6.29]</span> on the held-out 26 lists. the matched <span class="ident">Spec-D Med</span>, same league and seed, managed 55.86% and a held-out gain that isn't significant.</p>
+        <p>against the frozen Ditto 5.2 ruler, greedy with no search, Large ties the mirror at <span class="num">51.56%</span> (CI spans 50%) and wins the 70/30 field at <span class="num">80.20%</span> (+243.1 Elo), with 0.60% duplicate-energy errors, 6.6× fewer than Ditto 5.2. Med sits below it on both, CIs apart: <span class="num">+71.2</span> mirror Elo and <span class="num">+45.0</span> field Elo for the bigger recipe. next up: search on top of scale.</p>
+        <div class="finale-actions">
+          <a class="btn btn-solid btn-lg" href="/nightly">nightly runs live ↗</a>
+          <button class="btn btn-ghost btn-lg" type="button" data-action="receipts">full ledger receipts</button>
+        </div>
+      </article>
+    </div>
+  </div>
+
+  <main>
+    <!-- scroll track for chapters 1 to 3 (fixed stage) -->
+    <section id="track-cinema" class="track track-cinema" aria-label="cover, genesis and the Med ceiling"></section>
+
+    <!-- chapter 4: full-bleed interactive 3D workbench -->
+    <section id="workbench" class="panel workbench" aria-labelledby="wb-title">
+      <div class="wb-frame">
+        <div class="wb-backdrop" aria-hidden="true"><img src="/ditto6-3d/assets/layers/s5-anatomy-3840.webp" alt="" loading="lazy" decoding="async" draggable="false"></div>
+        <div id="stage3d" class="wb-canvas" role="img" aria-label="interactive 3D comparison of the Med and Large transformer monoliths"></div>
+        <div id="wb-fallback" class="wb-fallback" hidden></div>
+        <div class="wb-loading" id="wb-loading" aria-hidden="true">building the monoliths</div>
+
+        <div class="wb-rail">
+        <header class="wb-head">
+          <h2 id="wb-title">Med and Large, side by side</h2>
+          <p>drag to orbit. scrub all 240 Cycle 4 updates to watch each value head settle on real telemetry (Med here is the matched Spec-D Med control), or morph Med into Large one parameter at a time.</p>
+          <p class="key-line"><span class="sw sw-med" aria-hidden="true"></span>Med: cobalt, darker, solid, circles <span class="key-sep" aria-hidden="true">/</span> <span class="sw sw-large" aria-hidden="true"></span>Large: gold, brighter, dashed, squares</p>
+        </header>
+
+        <aside class="wb-ledger" aria-label="architecture spec ledger">
+          <table class="spec-table">
+            <thead><tr><th scope="col"><span class="sr-only">spec</span></th><th scope="col" class="c-med">Med</th><th scope="col" class="c-large">Large</th><th scope="col">ratio</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">layers</th><td>4L</td><td>6L</td><td>1.5×</td></tr>
+              <tr><th scope="row">width</th><td>256d</td><td>384d</td><td>1.5×</td></tr>
+              <tr><th scope="row">ffn</th><td>768</td><td>1536</td><td>2.0×</td></tr>
+              <tr class="row-hero"><th scope="row">active body</th><td>2.63M</td><td>10.65M</td><td>4.04×</td></tr>
+              <tr><th scope="row">embeddings</th><td>5.71M</td><td>7.61M</td><td>1.33×</td></tr>
+              <tr><th scope="row">heads</th><td>222k</td><td>493k</td><td>2.22×</td></tr>
+              <tr class="row-total"><th scope="row">total</th><td>9.67M</td><td>20.69M</td><td>2.14×</td></tr>
+            </tbody>
+          </table>
+        </aside>
+        </div>
+
+        <div class="wb-hover" id="wb-hover" aria-live="polite" hidden></div>
+
+        <div class="wb-controls">
+          <div class="wb-row">
+            <div class="seg" role="radiogroup" aria-label="view mode" data-seg="mode">
+              <button type="button" role="radio" aria-checked="true" data-value="side-by-side">side by side</button>
+              <button type="button" role="radio" aria-checked="false" data-value="morph">morph <span class="num">4.04×</span></button>
+              <button type="button" role="radio" aria-checked="false" data-value="overlay">overlay ghost</button>
+              <button type="button" role="radio" aria-checked="false" data-value="exploded">exploded layers</button>
+              <button type="button" role="radio" aria-checked="false" data-value="body-only">body only</button>
+            </div>
+            <div class="seg seg-quiet" role="radiogroup" aria-label="camera" data-seg="camera">
+              <button type="button" role="radio" aria-checked="true" data-value="scale-compare">scale compare</button>
+              <button type="button" role="radio" aria-checked="false" data-value="top-proportion">top proportion</button>
+              <button type="button" role="radio" aria-checked="false" data-value="layer-cutaway">layer cutaway</button>
+              <button type="button" role="radio" aria-checked="false" data-value="hero">free orbit</button>
+            </div>
+          </div>
+          <div class="wb-row wb-scrub wb-morph" id="morph-row" hidden>
+            <button type="button" class="btn btn-icon" id="morph-play" aria-label="play the Med to Large morph" aria-pressed="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true" class="i-play"><path d="M4 2.5v11l9-5.5z"/></svg>
+              <svg viewBox="0 0 16 16" aria-hidden="true" class="i-pause"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
+            </button>
+            <label class="scrub-label morph-ends" for="morph"><span class="num" id="morph-t">0.00</span></label>
+            <span class="morph-end morph-end-med" aria-hidden="true">Med</span>
+            <input type="range" id="morph" min="0" max="1000" step="1" value="0" aria-valuetext="morph 0.00, Med">
+            <span class="morph-end morph-end-large" aria-hidden="true">Large</span>
+            <output class="scrub-readout" id="morph-readout" for="morph" data-qa-text>L 4 · d 256 · body 2.63M = 1.00× Med</output>
+          </div>
+          <div class="wb-row wb-scrub" id="update-row">
+            <button type="button" class="btn btn-icon" id="scrub-play" aria-label="play updates 1 to 240" aria-pressed="false">
+              <svg viewBox="0 0 16 16" aria-hidden="true" class="i-play"><path d="M4 2.5v11l9-5.5z"/></svg>
+              <svg viewBox="0 0 16 16" aria-hidden="true" class="i-pause"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>
+            </button>
+            <label class="scrub-label" for="scrub"><span class="num" id="scrub-u">u240</span></label>
+            <input type="range" id="scrub" min="1" max="240" step="1" value="240" aria-valuetext="update 240">
+            <output class="scrub-readout" id="scrub-readout" for="scrub" data-qa-text>u240</output>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- chapter 4b: the parameter budget, derived -->
+    <section id="proof" class="panel proof" aria-labelledby="pf-title">
+      <div class="pf-inner">
+        <header class="pf-head">
+          <h2 id="pf-title">the 4.04× is arithmetic, not a vibe</h2>
+          <p>every transformer layer costs <span class="ident">(4 + 2m)·d² + (9 + m)·d</span> parameters. width enters squared, depth and ffn width enter linearly, and the lookup tables only grow with the id dimension. press play to watch the budget invert: lookup falls from <span class="num">59.0%</span> to <span class="num">36.8%</span> while the body climbs from <span class="num">27.2%</span> to <span class="num">51.5%</span>.</p>
+        </header>
+        <div class="manim-host" id="manim-proof"></div>
+      </div>
+    </section>
+
+    <!-- chapter 5: the full u001 → u240 race -->
+    <section id="divergence" class="panel divergence" aria-labelledby="dv-title">
+      <div class="dv-inner">
+        <header class="dv-head">
+          <div class="dv-intro">
+            <h2 id="dv-title">240 updates, one league: Large kept climbing, the matched Med hit a floor</h2>
+            <p>same Cycle 4 league, same seed, same cosine schedule. <span class="ident">Spec-D Large</span> raised its anc winrate in 19 of 23 window steps, <span class="num">69.98% → 78.34%</span>, cleared Spec-C Med's u200 mark of <span class="num">72.16%</span> by <span class="num">u031–040</span>, and drove value loss <span class="num">0.0624 → 0.0520</span>, touching <span class="num">0.050</span> at u231 and u236. the matched <span class="ident">Spec-D Med</span> sagged to <span class="num">68.20%</span> by u041–050 and recovered on the cosine tail to <span class="num">73.96%</span>, but its value loss flattened at <span class="num">0.0591–0.0596</span> and never broke <span class="num">0.059</span>. over the last 10 updates both arms took the same tiny steps, kl <span class="num">0.0008–0.0009</span>, so the final <span class="num">4.38 pp</span> anc gap is not step size.</p>
+          </div>
+        </header>
+        <div class="manim-host" id="manim-divergence"></div>
+        <p class="dv-note">scrubbing here moves the 3d workbench to the same update, and the workbench scrubber moves these curves.</p>
+
+        <aside class="confounds" aria-labelledby="cf-title">
+          <h3 id="cf-title">what could have faked this, and what's left</h3>
+          <ul>
+            <li><strong>resolved: step size.</strong> both arms ran the same lr schedule, 2e-5 cosine to 2e-6, and finished at kl 0.0008–0.0009. the gap held at matched step size.</li>
+            <li><strong>resolved: distill catch-up.</strong> Large-init started at parity with Spec-C* (50.39%, +2.7 Elo). catching up would end near parity. instead Large finished at 62.70% vs Spec-C* (+90.2 Elo), against Med's 55.86% (+40.9).</li>
+            <li><strong>resolved: in-league vs transfer.</strong> it transferred. on the held-out 26 lists with a fresh seed, Large gained +3.15 pp [+0.16, +6.29] and Med gained +1.38 pp [-1.81, +4.55], which isn't significant. against Ditto 5.2 on identical manifests, Med trails Large by -10.16 pp in the mirror and -4.43 pp on the field. both CIs exclude zero.</li>
+            <li><strong>still open.</strong> one seed per arm. the arms also differ in init path (8M distill vs Spec-C* directly) and in the whole 2.14× budget, not just the 4.04× body. so this measures the Large recipe, not depth in isolation. next: <span class="ident">CRN-PIMC</span> search on top of scale, Cycle 5 E5 exploiters, then live Ranked Arceus.</li>
+          </ul>
+          <p class="tag">measurement: curves are in-league training telemetry. the verdict comes from paired seat-swapped receipts, 95% bootstrap CIs, 0 native aborts</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- chapter 5b: the Cycle 4 league -->
+    <section id="league" class="panel league-panel" aria-labelledby="lg-title">
+      <div class="lg-backdrop" aria-hidden="true"><img src="/ditto6-3d/assets/layers/s6-league-3840.webp" alt="" loading="lazy" decoding="async" draggable="false"></div>
+      <div class="lg-inner">
+        <header class="lg-head">
+          <h2 id="lg-title">a 65/35 league, and nothing else</h2>
+          <p>both challengers face the same nine frozen opponents, all of them pure Ditto 6 self-play checkpoints. 65% of games go to the canonical field, 35% to Dragapult mirror variants and direct mirrors. <span class="ident">E4_direct_mirror</span> missed its gate at 53.12% and stayed out of the pool. click any opponent for its receipt.</p>
+        </header>
+        <div class="manim-host" id="manim-league"></div>
+        <p class="tag">measurement: pool weights verbatim from <code>runs/tick4_spec_d_med_3080/run_provenance.json</code>. Ditto 5.2 is a post-hoc eval-only ruler, never an opponent and never a selection signal</p>
+      </div>
+    </section>
+
+    <!-- scroll track for the finale (fixed stage, s4) -->
+    <section id="track-finale" class="track track-finale" aria-label="the cycle 4 verdict"></section>
+  </main>
+
+  <dialog id="receipts" class="receipts" aria-labelledby="rc-title">
+    <div class="rc-head">
+      <h2 id="rc-title">pure Ditto 6 receipts</h2>
+      <button type="button" class="btn btn-ghost" data-action="close-receipts">close</button>
+    </div>
+    <p class="rc-sub">every row is a <strong>measurement</strong> from <code>ledger/milestones.jsonl</code>: paired seat-swapped clusters, 95% bootstrap CIs, censored and native-abort counts reported. Ditto 5.2 rows are a post-hoc eval-only yardstick with zero training contamination.</p>
+    <div class="rc-scroll" id="rc-scroll"></div>
+  </dialog>
+
+  <noscript><p class="noscript">this explainer needs JavaScript for its scroll stage, charts and 3D workbench.</p></noscript>
+</body>
+</html>

@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>ditto 6 · live observatory</title>
+  <meta name="description" content="live ditto 6 training runs, ranked arceus play, and ledger receipts">
+  <meta property="og:title" content="ditto 6 · live observatory">
+  <meta property="og:description" content="live ditto 6 training runs, ranked arceus play, and ledger receipts">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#070A0F">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070A0F'/%3E%3Ccircle cx='11' cy='16' r='5' fill='%234F8BE8'/%3E%3Crect x='17' y='11' width='10' height='10' fill='%23F5D04C'/%3E%3C/svg%3E">
+  <link rel="preload" href="/fonts/AlloVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/tracker/assets/tracker-hero-3840.webp" as="image" type="image/webp">
+  <link rel="stylesheet" href="/tracker/css/style.css">
+  <script>
+    // apply ?reducedMotion=1 before first paint
+    (function () { try { if (new URLSearchParams(location.search).get("reducedMotion") === "1") document.documentElement.classList.add("reduced"); } catch (e) {} })();
+  </script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="/tracker/js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="shell">
+      <a class="brand" href="/" aria-label="ditto 6 observatory home">
+        <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#0D131D" stroke="rgba(148,163,184,.35)"/><circle cx="11" cy="16" r="5" fill="#4F8BE8"/><rect x="17" y="11" width="10" height="10" fill="#F5D04C"/></svg>
+        <span>ditto 6</span>
+      </a>
+      <div class="pills" aria-live="polite">
+        <span class="pill" id="pill-train" title="training heartbeat (nightly.json)"><i class="dot"></i><span class="k">training</span><span class="v">loading…</span></span>
+        <span class="pill" id="pill-ranked" title="ranked heartbeat (live.json)"><i class="dot"></i><span class="k">ranked</span><span class="v">loading…</span></span>
+        <span class="pill" id="pill-cu" title="colab compute-unit balance"><i class="dot"></i><span class="k">cu balance</span><span class="v">loading…</span></span>
+      </div>
+      <nav class="nav" aria-label="ditto suite">
+        <a href="/" aria-current="page">observatory</a>
+        <a href="/tracker">ranked tracker</a>
+        <a href="/ditto6-3d">3d explainer</a>
+        <a href="/nightly">nightly</a>
+        <button type="button" id="refresh" title="refresh now (r)">↻ refresh</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">autonomous research · ranked Arceus · pure from-scratch self-play</p>
+          <h1 id="hero-title">ditto 6 <span class="thin">· live observatory</span></h1>
+          <p class="lede">every number here is either live-polled every 20&nbsp;s or backed by a ledger receipt. when nothing is running, the deck says so — blank beats stale.</p>
+
+          <article class="frontier" aria-label="current frontier">
+            <div class="fr-head">
+              <span class="fr-k">current frontier · promoted 2026-12-09 · cycle 4</span>
+              <span class="yard">○ Ditto 5.2 = eval-only yardstick · 0% training</span>
+            </div>
+            <h2 class="fr-title"><i class="sq" aria-hidden="true"></i>Spec-D Large u240</h2>
+            <div class="fr-meta num">10.65M body · 6L × 384d · ckpt <span class="mono">6c185879</span> · 62.70% mirror vs Spec-C* [58.98, 66.41] · 55.47% direct H2H vs Spec-D Med [51.37, 59.57]</div>
+            <div class="fr-stats num">
+              <div class="fr-stat"><div class="v">51.56%</div><div class="k">raw greedy mirror vs Ditto 5.2</div><div class="ci">[47.85, 55.47] · +10.8 Elo</div></div>
+              <div class="fr-stat"><div class="v gold">60.16%</div><div class="k">+CRN-PIMC W=8 mirror vs Ditto 5.2</div><div class="ci">[53.12, 67.19] · +71.6 Elo · 128g</div></div>
+              <div class="fr-stat"><div class="v">80.20%</div><div class="k">70/30 field vs Ditto 5.2</div><div class="ci">[78.08, 82.28] · +243.0 Elo</div></div>
+            </div>
+          </article>
+
+          <div class="pulse" id="pulse" aria-live="polite">
+            <div class="pcard idle" id="pc-cu"><div class="k">colab cu</div><div class="v">loading…</div><div class="s">—</div></div>
+            <div class="pcard idle" id="pc-gpu"><div class="k">RTX 3080</div><div class="v">loading…</div><div class="s">—</div></div>
+            <div class="pcard idle" id="pc-run"><div class="k">active run / ranked</div><div class="v">loading…</div><div class="s">—</div></div>
+          </div>
+
+          <div class="seg-row">
+            <span class="lbl" id="arch-lbl">hologram arch</span>
+            <div class="seg" role="group" aria-labelledby="arch-lbl" id="arch-seg">
+              <button type="button" data-arch="large" aria-pressed="true"><i class="sw-sq" aria-hidden="true"></i>Large 6L</button>
+              <button type="button" data-arch="med" aria-pressed="false"><i class="sw-ci" aria-hidden="true"></i>Med 4L</button>
+              <button type="button" data-arch="compare" aria-pressed="false"><span class="sw-both" aria-hidden="true"><i class="sw-ci"></i><i class="sw-sq"></i></span>compare</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="holo-wrap">
+          <div class="holo" id="holo" role="img" aria-label="3d neural telemetry hologram of the selected Ditto 6 architecture, driven by live telemetry">
+            <span class="holo-hint">drag to orbit</span>
+          </div>
+          <div class="holo-cap">
+            <div class="leg">
+              <span><i class="sw-sq" aria-hidden="true"></i>Large · 6L × 384d · 10.65M body</span>
+              <span><i class="sw-ci" aria-hidden="true"></i>Med · 4L × 256d · 2.63M body</span>
+            </div>
+            <div class="holo-read num" id="holo-read">standby</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="tabbar">
+      <div class="shell">
+        <div class="tabs" role="tablist" aria-label="command tabs">
+          <button class="tab" role="tab" id="tab-training" aria-controls="panel-training" data-tab="training"><kbd>1</kbd>live training &amp; runs</button>
+          <button class="tab" role="tab" id="tab-ranked" aria-controls="panel-ranked" data-tab="ranked"><kbd>2</kbd>ranked Arceus live</button>
+          <button class="tab" role="tab" id="tab-lineage" aria-controls="panel-lineage" data-tab="lineage"><kbd>3</kbd>Ditto 6 lineage &amp; ledger</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- tab 1 · training -->
+    <section class="panel" role="tabpanel" id="panel-training" aria-labelledby="tab-training">
+      <div class="shell">
+        <section class="sec">
+          <div class="sec-h"><h2><span class="n">01</span>live runs</h2><span class="meta num" id="runs-meta">—</span></div>
+          <div id="runs" class="runs"><div class="standby"><span class="ring"><i></i></span><p><b>connecting to nightly.json…</b>live runs appear here automatically.</p></div></div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-h"><h2><span class="n">02</span>training curves</h2><span class="meta num" id="curve-meta">—</span></div>
+          <div class="card">
+            <div class="sec-h" style="margin-bottom:4px">
+              <div class="chips" id="curve-metric" role="group" aria-label="curve metric">
+                <button class="chip" type="button" data-m="anc" aria-pressed="true">anchor win rate</button>
+                <button class="chip" type="button" data-m="vf" aria-pressed="false">vf loss</button>
+                <button class="chip" type="button" data-m="dps" aria-pressed="false">dec/s</button>
+                <button class="chip" type="button" data-m="ent" aria-pressed="false">entropy</button>
+              </div>
+              <div class="chips" id="curve-scope"></div>
+            </div>
+            <div class="readout num" id="curve-ro" aria-live="polite"></div>
+            <div class="chart" id="curve-chart" tabindex="0" role="img" aria-label="training curve by update; use left and right arrow keys to move the crosshair"></div>
+            <div class="legend" id="curve-legend">
+              <span><svg width="30" height="12" aria-hidden="true"><line x1="1" y1="6" x2="29" y2="6" class="ser large"/><rect x="11" y="2" width="8" height="8" class="mk large"/></svg>Large · gold · dashed · squares</span>
+              <span><svg width="30" height="12" aria-hidden="true"><line x1="1" y1="6" x2="29" y2="6" class="ser med"/><circle cx="15" cy="6" r="4" class="mk med"/></svg>Med · cobalt · solid · circles</span>
+              <span><svg width="30" height="12" aria-hidden="true"><line x1="1" y1="6" x2="29" y2="6" class="ser other"/><path d="M15 1.5 L19.5 10 L10.5 10Z" class="mk other"/></svg>other · chalk · dotted · triangles</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec grid2">
+          <div>
+            <div class="sec-h"><h2><span class="n">03</span>recently finished</h2><span class="meta num" id="done-meta">—</span></div>
+            <div class="tscroll"><table class="tbl num" id="done-tbl"></table></div>
+          </div>
+          <div>
+            <div class="sec-h"><h2><span class="n">04</span>autoresearch &amp; gates</h2><span class="meta num" id="ar-meta">—</span></div>
+            <div id="ar-box"></div>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <!-- tab 2 · ranked -->
+    <section class="panel arena" role="tabpanel" id="panel-ranked" aria-labelledby="tab-ranked" hidden>
+      <div class="shell">
+        <div id="d6-card"></div>
+        <div class="rk-kpis num" id="rk-kpis"></div>
+        <section class="sec grid2">
+          <div>
+            <div class="sec-h"><h2><span class="n">01</span>live tabletop</h2><span class="meta num" id="board-meta">—</span></div>
+            <div class="card board" id="board"></div>
+          </div>
+          <div>
+            <div class="sec-h"><h2><span class="n">02</span>decision feed</h2><span class="meta">win prob · Δ · latency</span></div>
+            <div class="card"><ul class="feed num" id="feed"></ul></div>
+          </div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-h"><h2><span class="n">03</span>Arceus Elo trajectory</h2><span class="meta num" id="elo-meta">—</span></div>
+          <div class="card">
+            <div class="sec-h" style="margin-bottom:4px">
+              <div class="chips" id="elo-scope" role="group" aria-label="model scope">
+                <button class="chip" type="button" data-s="all" aria-pressed="true">all deployed models</button>
+                <button class="chip" type="button" data-s="d6" aria-pressed="false">Ditto 6 only</button>
+              </div>
+            </div>
+            <div class="readout num" id="elo-ro" aria-live="polite"></div>
+            <div class="chart tall" id="elo-chart" tabindex="0" role="img" aria-label="Arceus Elo over ranked games; use left and right arrow keys to step through games"></div>
+            <div class="legend">
+              <span><svg width="28" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" class="w d6"/><circle cx="21" cy="6" r="4" class="l d6"/></svg>Ditto 6 · solar gold · filled win / hollow loss</span>
+              <span><svg width="28" height="12" aria-hidden="true"><circle cx="6" cy="6" r="4.5" class="w"/><circle cx="21" cy="6" r="4" class="l"/></svg>legacy · muted slate · filled win / hollow loss</span>
+              <span><svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="5" class="nowpt"/></svg>now</span>
+              <span><svg width="20" height="12" aria-hidden="true"><rect width="20" height="12" class="band d6"/></svg>gold band = Ditto 6</span>
+              <span><svg width="20" height="12" aria-hidden="true"><rect width="20" height="12" class="band" style="fill:rgba(148,163,184,.14)"/></svg>slate band = legacy deployment (ranked history only)</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="sec">
+          <div class="sec-h"><h2><span class="n">04</span>match ledger</h2><span class="meta num" id="games-meta">—</span></div>
+          <div class="chips" id="games-filter" role="group" aria-label="filter matches" style="margin-bottom:10px"></div>
+          <div class="tscroll"><table class="tbl num" id="games-tbl"></table></div>
+          <button class="btn more" id="games-more" type="button" hidden>show more</button>
+        </section>
+      </div>
+    </section>
+
+    <!-- tab 3 · lineage -->
+    <section class="panel" role="tabpanel" id="panel-lineage" aria-labelledby="tab-lineage" hidden>
+      <div class="shell">
+        <section class="sec">
+          <div class="sec-h"><h2><span class="n">01</span>Ditto 6 scaling ladder</h2><span class="meta">measurement · paired seat-swapped clusters · 95% bootstrap CIs</span></div>
+          <div class="ladder-note">
+            <div class="yard-box"><b>Ditto 5.2 is a post-hoc eval-only yardstick.</b> it never entered training, opponent pools, or checkpoint selection (0% training contamination). every rung below is pure from-scratch Ditto 6 self-play.</div>
+            <div class="chips" id="ladder-metric" role="group" aria-label="ladder metric">
+              <button class="chip" type="button" data-m="mirror" aria-pressed="true">mirror vs Ditto 5.2</button>
+              <button class="chip" type="button" data-m="field" aria-pressed="false">70/30 field vs Ditto 5.2</button>
+            </div>
+          </div>
+          <div class="card">
+            <div class="readout num" id="ladder-ro"></div>
+            <div class="chart tall" id="ladder-chart" tabindex="0" role="img" aria-label="Ditto 6 win rate against the Ditto 5.2 yardstick by rung, with 95% confidence intervals"></div>
+            <div class="legend">
+              <span><svg width="12" height="12" aria-hidden="true"><rect x="1" y="1" width="10" height="10" class="mk large"/></svg>Large · gold square</span>
+              <span><svg width="12" height="12" aria-hidden="true"><circle cx="6" cy="6" r="5" class="mk med"/></svg>Med · cobalt circle</span>
+              <span><svg width="12" height="12" aria-hidden="true"><path d="M6 0.5 L11.5 6 L6 11.5 L0.5 6Z" class="mk other"/></svg>pre-Spec-D · chalk diamond</span>
+              <span><svg width="24" height="12" aria-hidden="true"><line x1="0" y1="6" x2="24" y2="6" class="zerol"/></svg>50% parity</span>
+            </div>
+          </div>
+          <div class="rungs num" id="rungs"></div>
+        </section>
+
+        <div class="cta">
+          <div>
+            <h3>see the architecture behind the curve</h3>
+            <p>the 3d explainer walks the Spec-D Med vs Spec-D Large causal verdict, layer by layer.</p>
+          </div>
+          <a href="/ditto6-3d">open the 3d explainer ↗</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="shell">
+      <p>wins and losses are encoded by shape and sign (filled = win, hollow = loss, + / −), never by colour alone. Large = gold · dashed · squares; Med = cobalt · solid · circles.</p>
+      <p class="num">sources: live.json · nightly.json · autoresearch.json (polled every 20 s) · ledger/LEDGER.md receipts · <span id="foot-fetch">—</span></p>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.vercel/
+node_modules/
+dashboard-v6/public/
+.env
+.env.*
+*.log

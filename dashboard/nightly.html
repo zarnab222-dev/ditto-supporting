@@ -1,0 +1,448 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ditto · nightly training</title>
+<meta name="theme-color" content="#0c0d10">
+<style>
+:root {
+  --bg: #0c0d10;
+  --surface: #14161c;
+  --surface-2: #1b1e27;
+  --border: #262a36;
+  --text: #f1f3f7;
+  --muted: #939bb0;
+  --dim: #656d82;
+  /* Deutan-safe high-luminance pair: cobalt blue (anc) + warm amber (vf) */
+  --anc: #60a5fa;
+  --vf: #fbbf24;
+  --live: #60a5fa;
+  --warn: #f59e0b;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #f6f6f3;
+    --surface: #ffffff;
+    --surface-2: #f0f1ee;
+    --border: #dfe2e8;
+    --text: #12151c;
+    --muted: #565f73;
+    --dim: #828b9f;
+    --anc: #1d4ed8;
+    --vf: #b45309;
+    --live: #1d4ed8;
+    --warn: #b45309;
+  }
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", system-ui, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  padding: 18px 14px 48px;
+}
+.wrap { max-width: 780px; margin: 0 auto; }
+.num { font-variant-numeric: tabular-nums; }
+
+.suite-nav { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-bottom: 12px; font-size: 12.5px; }
+.suite-nav a { color: var(--muted); text-decoration: none; padding: 5px 10px; border-radius: 8px; border: 1px solid transparent; }
+.suite-nav a:hover { color: var(--text); background: var(--surface); }
+.suite-nav a[aria-current="page"] { color: var(--text); border-color: var(--border); background: var(--surface); font-weight: 600; }
+
+header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+}
+h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.sync { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.sync.stale { color: var(--warn); font-weight: 600; }
+.dot { width: 7px; height: 7px; border-radius: 50%; background: var(--dim); display: inline-block; }
+.dot.live { background: var(--live); box-shadow: 0 0 0 3px color-mix(in srgb, var(--live) 25%, transparent); }
+.dot.warn { background: var(--warn); }
+
+.hw-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.hw-pill {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+}
+.hw-k { color: var(--muted); font-weight: 500; }
+.hw-v { color: var(--text); font-weight: 600; }
+
+.section-label {
+  font-size: 11px;
+  text-transform: lowercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 18px 0 8px;
+  display: flex;
+  justify-content: space-between;
+}
+
+.runs { display: flex; flex-direction: column; gap: 12px; }
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.title-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.run-title { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; }
+.badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  background: var(--surface-2);
+}
+.badge.live { color: var(--live); border-color: color-mix(in srgb, var(--live) 45%, transparent); }
+.badge.stale { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+
+.headline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  margin-bottom: 8px;
+}
+.big-u { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.big-u span { font-size: 14px; font-weight: 500; color: var(--muted); }
+.pace { font-size: 13px; color: var(--muted); }
+.pace strong { color: var(--text); font-weight: 600; }
+
+.bar {
+  height: 5px;
+  background: var(--surface-2);
+  border-radius: 99px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.bar-fill { height: 100%; background: var(--anc); border-radius: 99px; transition: width 0.3s ease; }
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.kpi {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.kpi-k { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 5px; }
+.kpi-v { font-size: 15px; font-weight: 600; margin-top: 2px; }
+.kpi-s { font-size: 11px; color: var(--muted); margin-top: 1px; }
+.swatch { display: inline-block; width: 10px; height: 2px; }
+.swatch.anc { background: var(--anc); }
+.swatch.vf { border-top: 2px dashed var(--vf); }
+
+.spark-wrap {
+  background: var(--surface-2);
+  border-radius: 8px;
+  padding: 8px 10px 6px;
+}
+.spark-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+svg.spark { width: 100%; height: 84px; display: block; overflow: visible; }
+
+.done-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.done-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border);
+}
+.done-row:last-child { border-bottom: none; }
+.done-meta { font-size: 12px; color: var(--muted); text-align: right; }
+
+.empty {
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 12px;
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+footer {
+  margin-top: 24px;
+  font-size: 11px;
+  color: var(--dim);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+footer a { color: var(--muted); text-decoration: none; }
+footer a:hover { text-decoration: underline; }
+
+@media (max-width: 520px) {
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .big-u { font-size: 21px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="suite-nav" aria-label="ditto suite">
+    <a href="/">observatory</a>
+    <a href="/tracker">ranked tracker</a>
+    <a href="/ditto6-3d">3d explainer</a>
+    <a href="/nightly" aria-current="page">nightly</a>
+  </nav>
+  <header>
+    <h1>ditto · nightly</h1>
+    <div class="sync" id="sync"><i class="dot" id="sync-dot"></i><span id="sync-txt">loading…</span></div>
+  </header>
+
+  <div class="hw-strip" id="hw"></div>
+
+  <div class="section-label">
+    <span>active training</span>
+    <span id="live-count"></span>
+  </div>
+  <div class="runs" id="live-runs"><div class="empty">fetching live runs…</div></div>
+
+  <div class="section-label" id="done-head" style="display:none;">
+    <span>recently finished</span>
+  </div>
+  <div class="done-list" id="done-runs" style="display:none;"></div>
+
+  <footer>
+    <span>auto-discovered every 60s · cobalt solid = anc · amber dashed = vf</span>
+    <span><a href="/">observatory</a> · <a href="/tracker">ranked tracker</a> · <a href="https://ditto.zarnab.dev">ditto.zarnab.dev</a></span>
+  </footer>
+</div>
+
+<script>
+const GIST_RAW = "https://gist.githubusercontent.com/zarnab222-dev/5ed601b0816b7f3a5fa5ff536b476f75/raw/nightly.json";
+
+function fmtAge(sec) {
+  if (sec < 60) return `${Math.max(0, Math.round(sec))}s ago`;
+  if (sec < 3600) return `${Math.round(sec / 60)}m ago`;
+  return `${(sec / 3600).toFixed(1)}h ago`;
+}
+
+function fmtEta(epoch) {
+  if (!epoch) return "—";
+  const d = new Date(epoch * 1000);
+  const diffMin = Math.round((epoch * 1000 - Date.now()) / 60000);
+  const hhmm = d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  if (diffMin <= 0) return "any min";
+  const h = Math.floor(diffMin / 60), m = diffMin % 60;
+  return `${hhmm} (${h > 0 ? `${h}h ${m}m` : `${m}m`})`;
+}
+
+function fmtPct(v) {
+  return v == null ? "—" : `${(v * 100).toFixed(1)}%`;
+}
+
+function fmtDelta(pp) {
+  if (pp == null) return "";
+  const sign = pp >= 0 ? "+" : "";
+  return `${sign}${pp.toFixed(1)} pp vs u1`;
+}
+
+function renderSpark(series) {
+  if (!series || series.length < 2) {
+    return `<div class="spark-wrap"><div class="spark-head"><span>waiting for >=2 updates…</span></div></div>`;
+  }
+  const W = 680, H = 84, padL = 4, padR = 4, padT = 8, padB = 8;
+  const us = series.map(p => p.u);
+  const uMin = us[0], uMax = Math.max(us[us.length - 1], uMin + 1);
+  const xOf = u => padL + ((u - uMin) / (uMax - uMin)) * (W - padL - padR);
+
+  const ancPts = series.filter(p => p.anc != null);
+  const vfPts = series.filter(p => p.vf != null);
+
+  let ancPath = "", ancEnd = null, ancRange = "";
+  if (ancPts.length >= 2) {
+    const vals = ancPts.map(p => p.anc);
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const span = Math.max(hi - lo, 0.02);
+    const yOf = v => padT + (1 - (v - (lo - span * 0.1)) / (span * 1.2)) * (H - padT - padB);
+    ancPath = ancPts.map((p, i) => `${i === 0 ? "M" : "L"}${xOf(p.u).toFixed(1)},${yOf(p.anc).toFixed(1)}`).join(" ");
+    const last = ancPts[ancPts.length - 1];
+    ancEnd = { x: xOf(last.u), y: yOf(last.anc), v: last.anc };
+    ancRange = `anc ${(lo * 100).toFixed(1)}–${(hi * 100).toFixed(1)}%`;
+  }
+
+  let vfPath = "", vfEnd = null, vfRange = "";
+  if (vfPts.length >= 2) {
+    const vals = vfPts.map(p => p.vf);
+    const lo = Math.min(...vals), hi = Math.max(...vals);
+    const span = Math.max(hi - lo, 0.004);
+    const yOf = v => padT + (1 - (v - (lo - span * 0.1)) / (span * 1.2)) * (H - padT - padB);
+    vfPath = vfPts.map((p, i) => `${i === 0 ? "M" : "L"}${xOf(p.u).toFixed(1)},${yOf(p.vf).toFixed(1)}`).join(" ");
+    const last = vfPts[vfPts.length - 1];
+    vfEnd = { x: xOf(last.u), y: yOf(last.vf), v: last.vf };
+    vfRange = `vf ${lo.toFixed(3)}–${hi.toFixed(3)}`;
+  }
+
+  return `
+    <div class="spark-wrap">
+      <div class="spark-head num">
+        <span>u${uMin} → u${uMax}</span>
+        <span>${[ancRange, vfRange].filter(Boolean).join(" · ")}</span>
+      </div>
+      <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-label="anc and vf curve">
+        ${vfPath ? `<path d="${vfPath}" fill="none" stroke="var(--vf)" stroke-width="1.8" stroke-dasharray="5 4" opacity="0.9"/>` : ""}
+        ${ancPath ? `<path d="${ancPath}" fill="none" stroke="var(--anc)" stroke-width="2.4" stroke-linejoin="round"/>` : ""}
+        ${vfEnd ? `<rect x="${(vfEnd.x - 3).toFixed(1)}" y="${(vfEnd.y - 3).toFixed(1)}" width="6" height="6" fill="var(--vf)"/>` : ""}
+        ${ancEnd ? `<circle cx="${ancEnd.x.toFixed(1)}" cy="${ancEnd.y.toFixed(1)}" r="3.8" fill="var(--anc)"/>` : ""}
+      </svg>
+    </div>
+  `;
+}
+
+function renderCard(r) {
+  const isLive = r.state === "live";
+  const badgeCls = isLive ? "live" : "stale";
+  const badgeTxt = isLive ? "live" : `stale · ${fmtAge(r.age_sec)}`;
+  const etaTxt = isLive ? `eta <strong>${fmtEta(r.eta_epoch)}</strong>` : `last update ${fmtAge(r.age_sec)}`;
+  return `
+    <article class="card">
+      <div class="card-head">
+        <div class="title-row">
+          <span class="run-title">${r.title}</span>
+          <span class="badge">${r.hardware}</span>
+        </div>
+        <span class="badge ${badgeCls}">${badgeTxt}</span>
+      </div>
+      <div class="headline num">
+        <div class="big-u">u${r.update} <span>/ ${r.target_updates} (${r.pct}%)</span></div>
+        <div class="pace"><strong>${Number(r.dps || 0).toLocaleString()} dec/s</strong> · ${etaTxt}</div>
+      </div>
+      <div class="bar"><div class="bar-fill" style="width:${r.pct}%"></div></div>
+      <div class="kpis num">
+        <div class="kpi">
+          <div class="kpi-k"><i class="swatch anc"></i>anc</div>
+          <div class="kpi-v">${fmtPct(r.anc)}</div>
+          <div class="kpi-s">${fmtDelta(r.anc_delta_pp)}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-k"><i class="swatch vf"></i>vf loss</div>
+          <div class="kpi-v">${r.vf != null ? r.vf.toFixed(3) : "—"}</div>
+          <div class="kpi-s">col ${r.col_s}s · opt ${r.opt_s}s</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-k">entropy</div>
+          <div class="kpi-v">${r.ent != null ? r.ent.toFixed(3) : "—"}</div>
+          <div class="kpi-s">lr ${r.lr ? r.lr.toExponential(1) : "—"}</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-k">kl / ckpts</div>
+          <div class="kpi-v">${r.kl != null ? r.kl.toFixed(4) : "—"}</div>
+          <div class="kpi-s">${r.ckpts} synced · ${(r.decisions / 1e6).toFixed(1)}M dec</div>
+        </div>
+      </div>
+      ${renderSpark(r.series)}
+    </article>
+  `;
+}
+
+function render(data) {
+  const ageSec = Math.max(0, Date.now() / 1000 - (data.updated_epoch || 0));
+  const isStale = ageSec > 300;
+  const syncEl = document.getElementById("sync");
+  syncEl.className = "sync" + (isStale ? " stale" : "");
+  document.getElementById("sync-dot").className = "dot " + (isStale ? "warn" : "live");
+  document.getElementById("sync-txt").textContent = (isStale ? "feed stale · " : "synced ") + fmtAge(ageSec);
+
+  const hw = [];
+  if (data.colab) {
+    const c = data.colab;
+    const status = c.active > 0
+      ? `${(c.gpu || "gpu").toUpperCase()} · ${c.rate}/h · ${c.balance} CU`
+      : `idle · ${c.balance} CU`;
+    hw.push(`<div class="hw-pill num"><span class="hw-k">colab</span><span class="hw-v">${status}</span></div>`);
+  }
+  if (data.local_gpu) {
+    const g = data.local_gpu;
+    const vram = g.vram_used_mb != null ? `${(g.vram_used_mb / 1024).toFixed(1)}/${(g.vram_total_mb / 1024).toFixed(0)} GB` : "";
+    const status = `${Math.round(g.util_pct || 0)}% · ${Math.round(g.power_w || 0)}W · ${Math.round(g.temp_c || 0)}°C · ${vram}`;
+    hw.push(`<div class="hw-pill num"><span class="hw-k">rtx 3080</span><span class="hw-v">${status}</span></div>`);
+  }
+  document.getElementById("hw").innerHTML = hw.join("");
+
+  const active = [...(data.live || []), ...(data.stale || [])];
+  document.getElementById("live-count").textContent = `${(data.live || []).length} live`;
+  document.getElementById("live-runs").innerHTML = active.length
+    ? active.map(renderCard).join("")
+    : `<div class="empty">no active training runs right now.</div>`;
+
+  const done = data.recent_done || [];
+  const doneHead = document.getElementById("done-head");
+  const doneEl = document.getElementById("done-runs");
+  if (done.length) {
+    doneHead.style.display = "flex";
+    doneEl.style.display = "block";
+    doneEl.innerHTML = done.map(r => `
+      <div class="done-row num">
+        <div><strong>${r.title}</strong> <span class="badge">${r.hardware}</span></div>
+        <div class="done-meta">u${r.update} · anc ${fmtPct(r.anc)} · vf ${r.vf != null ? r.vf.toFixed(3) : "—"} · ${fmtAge(Date.now() / 1000 - r.mtime)}</div>
+      </div>
+    `).join("");
+  }
+}
+
+async function poll() {
+  try {
+    const res = await fetch(`${GIST_RAW}?t=${Date.now()}`, { cache: "no-store" });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    render(await res.json());
+  } catch (err) {
+    document.getElementById("sync-txt").textContent = `fetch error: ${err.message}`;
+    document.getElementById("sync-dot").className = "dot warn";
+  }
+}
+
+poll();
+setInterval(poll, 60000);
+</script>
+</body>
+</html>
