@@ -1,5 +1,13 @@
 __pycache__/
 *.py[cod]
+*.onnx
+*.onnx.data
+*.pt
+*.pth
+*.dll
+*.so
+*.dylib
+*.npz
 .vercel/
 node_modules/
 dashboard-v6/public/

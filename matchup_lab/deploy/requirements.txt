@@ -1,0 +1,5 @@
+# Container runtime only: no torch, no CUDA, no onnx/onnxscript (those are export-time, local).
+# numpy + onnxruntime are the versions the local ORT-vs-PyTorch parity run used.
+numpy==2.4.5
+onnxruntime==1.32.0
+huggingface-hub==2.7.0

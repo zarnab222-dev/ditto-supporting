@@ -4,7 +4,7 @@ non-training supporting tooling split out of the main `ditto` (`ptcg_rl`) repo s
 
 ## scope
 
-dashboards, publishing/telemetry tools, and the ranked auto-repair watcher. nothing in here trains a model or touches gpu compute directly.
+dashboards, publishing/telemetry tools, matchup simulation, and the ranked auto-repair watcher. nothing in here trains a model or touches gpu compute directly.
 
 it tracks the same `D:\Projects\ditto` working tree (`runs/`, `.cache/`, `live/`) read-only for telemetry, and reuses the parent repo's `.venv` for its interpreter.
 
@@ -17,16 +17,20 @@ tools/                     publishing + launch helpers
   publish_all.py           unified gist publisher
   publish_nightly.py       nightly.json feed
   ranked_autorepair_watcher.py
+  watch_mirror.py          local mirror viewer + replay formatting helpers
+  export_static_replays.py sanitized static replay exporter
   export_matchup_card.py   headless-browser spread-card png
   launch_live_hud.ps1      local live hud launcher
   Launch-Ditto-Companion.cmd
 tests/                     cpu-only tests
+  test_matchup_lab.py      matchup lab, container, and prizeline parity tests
   test_publish_tick2.py
   test_publish_per_opponent.py
   test_supporting_invariants.py
 dashboard/                 legacy tracker + ditto6-3d visuals
 dashboard-ranked/          ranked live dashboard
 dashboard-v6/              v6 dashboard (built `public/` is gitignored)
+matchup_lab/               standalone deck parsing, ORT inference, API, and Docker deployment
 archive/                   retired legacy scripts moved out of ditto
 ```
 
