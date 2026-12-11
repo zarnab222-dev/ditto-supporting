@@ -10,7 +10,7 @@
 # also runs on Cloud Run / Render / Modal, which set $PORT.
 #   docker build -t ditto-lab . && docker run -p 7860:7860 -e MODEL_HF_REPO=... -e HF_TOKEN=... ditto-lab
 
-ARG RUST_IMAGE=rust:1.85-slim
+ARG RUST_IMAGE=rust:1-slim
 ARG PYTHON_IMAGE=python:3.12-slim
 
 # ---------------------------------------------------------------- libprizeline_ffi.so
