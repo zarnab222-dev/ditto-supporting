@@ -46,7 +46,7 @@
         <div>
           <p class="eyebrow">ranked Arceus · pure from-scratch self-play · clean games only</p>
           <h1 id="hero-title">ditto 6 <span class="thin">· ranked tracker</span></h1>
-          <p class="lede">Ditto 6 (Spec-D Large u240) on the live Arceus ladder: clean W–L with 95% Wilson CIs, progress to the 1,850–2,000 Elo target, and the live tabletop. polled every 20&nbsp;s — blank beats stale.</p>
+          <p class="lede">Ditto 6 on the live Arceus ladder: clean W–L with 95% Wilson CIs, progress to the 1,850–2,000 Elo target, and the live tabletop — defaulting to the latest iteration. polled every 20&nbsp;s — blank beats stale.</p>
         </div>
         <div class="pulse" id="pulse" aria-live="polite">
           <div class="pcard idle" id="pc-cu"><div class="k">colab cu</div><div class="v">loading…</div><div class="s">—</div></div>
@@ -130,8 +130,9 @@
           <div class="card">
             <div class="sec-h" style="margin-bottom:4px">
               <div class="chips" id="elo-scope" role="group" aria-label="model scope">
-                <button class="chip" type="button" data-s="all" aria-pressed="true">all deployed models</button>
+                <button class="chip" type="button" data-s="latest" id="elo-scope-latest" aria-pressed="true">latest iteration</button>
                 <button class="chip" type="button" data-s="d6" aria-pressed="false">Ditto 6 only</button>
+                <button class="chip" type="button" data-s="all" aria-pressed="false">all deployed models</button>
               </div>
             </div>
             <div class="readout num" id="elo-ro" aria-live="polite"></div>
