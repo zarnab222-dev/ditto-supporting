@@ -13,7 +13,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const S = {
   live: null,
   err: null,
-  scope: "latest", // latest | d6 | all
+  scope: "latest", // latest | d6
   scopeAutoPicked: false,
   resFilter: "all", // all | win | loss
   showDirty: false,
@@ -73,12 +73,14 @@ function latestModelInfo(live = S.live) {
   const L = obj(live);
   const am = obj(L.active_model);
   const mt = obj(L.model_totals);
-  const rankedGames = arr(L.games).filter((g) => g && g.mode === "ranked" && (g.model_label || g.model || g.checkpoint_sha256));
+  const rankedGames = arr(L.games).filter((g) => g && g.mode === "ranked" && isDitto6(g.model_label || g.model, g.checkpoint_sha256));
   const newestGame = rankedGames[0] || {};
-  const byModel = arr(obj(L.elo_tracker).by_model);
+  const byModel = arr(obj(L.elo_tracker).by_model).filter((b) => isDitto6(b.model_label || b.model, b.checkpoint_sha256));
   const newestBm = byModel[byModel.length - 1] || {};
-  const label = String(am.model_label || mt.model_label || newestGame.model_label || newestGame.model || newestBm.model_label || "").trim();
-  const sha = String(am.checkpoint_sha256 || mt.checkpoint_sha256 || newestGame.checkpoint_sha256 || "").trim().toLowerCase();
+  const activeOk = isDitto6(am.model_label, am.checkpoint_sha256);
+  const mtOk = isDitto6(mt.model_label, mt.checkpoint_sha256);
+  const label = String((activeOk ? am.model_label : "") || (mtOk ? mt.model_label : "") || newestGame.model_label || newestGame.model || newestBm.model_label || "").trim();
+  const sha = String((activeOk ? am.checkpoint_sha256 : "") || (mtOk ? mt.checkpoint_sha256 : "") || newestGame.checkpoint_sha256 || "").trim().toLowerCase();
   const pretty = label
     ? label.replace(/^Ditto\s*6\s*[-–·]\s*/i, "").replace(/\s*\(cb5160f\)/i, "").trim()
     : "Latest iteration";
@@ -106,8 +108,8 @@ function isDitto6(label, sha) {
 function matchesScope(g, scope) {
   const lbl = g.model_label || g.model || "";
   const sha = g.checkpoint_sha256 || "";
+  if (!isDitto6(lbl, sha)) return false;
   if (scope === "latest") return matchesLatest(lbl, sha);
-  if (scope === "d6") return isDitto6(lbl, sha);
   return true;
 }
 
@@ -477,7 +479,7 @@ function scopedRankedGames() {
 }
 
 function scopeLabel(scope) {
-  return scope === "latest" ? latestModelInfo().pretty : scope === "d6" ? "All Ditto 6" : "All history";
+  return scope === "latest" ? latestModelInfo().pretty : "All Ditto 6.0";
 }
 
 // ---------- SCOPED SUMMARY STATS (shared by strip + exports) ----------
@@ -684,10 +686,11 @@ function renderEloChart() {
       return { idx, n: h.n ?? idx + 1, elo: h.elo_after, delta: h.delta, winner: h.winner, model: h.model || g.model_label || "", opp: h.opponent_archetype || g.opponent_archetype || "Unknown" };
     });
 
-  // Also include live current Elo point if live game is active and newer than history
+  // Also include live current Elo point if live Ditto 6.0 game is active and newer than history
+  const activeModel = obj(obj(S.live).active_model);
   const liveElo = obj(obj(obj(S.live).ratings).you).ladder2_elo;
-  if (liveFresh() && isNum(liveElo) && (!pts.length || pts[pts.length - 1].elo !== liveElo)) {
-    pts.push({ idx: pts.length, n: pts.length + 1, elo: liveElo, delta: null, winner: "live", model: obj(obj(S.live).active_model).model_label || "", opp: obj(S.live).opponent_archetype || "live match" });
+  if (liveFresh() && isNum(liveElo) && isDitto6(activeModel.model_label, activeModel.checkpoint_sha256) && (!pts.length || pts[pts.length - 1].elo !== liveElo)) {
+    pts.push({ idx: pts.length, n: pts.length + 1, elo: liveElo, delta: null, winner: "live", model: activeModel.model_label || "", opp: obj(S.live).opponent_archetype || "live match" });
   }
 
   if (!pts.length) {
@@ -833,7 +836,7 @@ function renderAll() {
 }
 
 // ---------- EXPORT SPREAD (png · csv · markdown) ----------
-const EXPORT_SCOPE_SLUG = { d6: "ditto-6", all: "all-history" };
+const EXPORT_SCOPE_SLUG = { d6: "ditto-6-0" };
 const PNG_W = 1200;
 const PNG_PAD = 40;
 const PNG_ROW_H = 48;
@@ -1533,6 +1536,7 @@ async function fetchLive() {
 }
 
 function setScope(scope, rerender = true) {
+  if (scope !== "latest" && scope !== "d6") scope = "d6";
   S.scope = scope;
   S.archFilter = null;
   S.logLimit = 30;
