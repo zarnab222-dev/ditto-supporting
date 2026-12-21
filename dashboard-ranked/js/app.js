@@ -82,7 +82,7 @@ function latestModelInfo(live = S.live) {
   const label = String((activeOk ? am.model_label : "") || (mtOk ? mt.model_label : "") || newestGame.model_label || newestGame.model || newestBm.model_label || "").trim();
   const sha = String((activeOk ? am.checkpoint_sha256 : "") || (mtOk ? mt.checkpoint_sha256 : "") || newestGame.checkpoint_sha256 || "").trim().toLowerCase();
   const pretty = label
-    ? label.replace(/^Ditto\s*6\s*[-–·]\s*/i, "").replace(/\s*\(cb5160f\)/i, "").trim()
+    ? label.replace(/^Ditto\s*6(?:\.\d+)?\s*[-–·]\s*/i, "").replace(/\s*\(cb5160f\)/i, "").trim()
     : "Latest iteration";
   const specMatch = label.match(/\b(spec-[a-z0-9*]+)/i);
   const shortBtn = specMatch ? specMatch[1] : (label ? shortModel(label).slice(0, 16) : "Latest");
@@ -123,14 +123,14 @@ function syncScopeButton() {
 
 function isCleanGame(g) {
   const q = obj(g.bridge_quality).status;
-  if (q === "dirty") return false;
+  if (q && q !== "clean") return false;
   if (g.status && g.status !== "completed") return false;
   return g.winner === "you" || g.winner === "opponent" || g.winner === "draw";
 }
 
 function shortModel(label) {
   if (!label) return "unknown";
-  let s = String(label).replace(/^Ditto\s*6\s*[-·]\s*/i, "");
+  let s = String(label).replace(/^Ditto\s*6(?:\.\d+)?\s*[-·]\s*/i, "");
   s = s.replace(/\s*\(cb5160f\)/i, "");
   return s.length > 24 ? s.slice(0, 23) + "…" : s;
 }
@@ -791,7 +791,8 @@ function renderMatchLog() {
   const shown = games.slice(0, S.logLimit);
   list.innerHTML = shown.map((g) => {
     const clean = isCleanGame(g);
-    let resCls = "dirty", resTxt = "Dirty";
+    const q = obj(g.bridge_quality).status;
+    let resCls = "dirty", resTxt = q === "degraded" ? "Degraded" : "Dirty";
     if (clean) {
       if (g.winner === "you") { resCls = "w"; resTxt = "● W"; }
       else if (g.winner === "opponent") { resCls = "l"; resTxt = "◆ L"; }
