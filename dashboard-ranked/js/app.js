@@ -1,4 +1,4 @@
-// ditto court · standalone Ditto 6 Ranked Arceus tracker & live tabletop board.
+// ditto court · standalone Ditto 7.0 / 6.0 Ranked Arceus tracker & live tabletop board.
 // polls live.json every 15s; blank/standby beats stale.
 "use strict";
 
@@ -13,7 +13,7 @@ const SVGNS = "http://www.w3.org/2000/svg";
 const S = {
   live: null,
   err: null,
-  scope: "latest", // latest | d6
+  scope: "latest", // latest | d7 | d6
   scopeAutoPicked: false,
   resFilter: "all", // all | win | loss
   showDirty: false,
@@ -69,23 +69,57 @@ function inLiveGame() {
   return liveFresh() && L.state === "playing" && !!L.match;
 }
 
+function isDitto7(label, sha) {
+  const s = String(label || "");
+  const h = String(sha || "").toLowerCase();
+  return /ditto\s*7/i.test(s) || h.startsWith("8dc01b74");
+}
+
+function isDitto6(label, sha) {
+  const s = String(label || "");
+  const h = String(sha || "").toLowerCase();
+  return /ditto\s*6/i.test(s) || /spec-[a-z]/i.test(s) || h.startsWith("42f545cc") || h.startsWith("1463a870") || h.startsWith("6c185879") || h.startsWith("9d5ab9cb") || h.startsWith("08eaa9a4");
+}
+
+function isModernDitto(label, sha) {
+  return isDitto7(label, sha) || isDitto6(label, sha);
+}
+
+function sideDisplayName(label) {
+  const m = String(label || "").match(/ditto\s*(\d+(?:\.\d+)?)/i);
+  return m ? `Ditto ${m[1]}` : "Ditto 7.0";
+}
+
 function latestModelInfo(live = S.live) {
   const L = obj(live);
   const am = obj(L.active_model);
+  const qm = obj(L.queued_model);
   const mt = obj(L.model_totals);
-  const rankedGames = arr(L.games).filter((g) => g && g.mode === "ranked" && isDitto6(g.model_label || g.model, g.checkpoint_sha256));
+  const rankedGames = arr(L.games).filter((g) => g && g.mode === "ranked" && isModernDitto(g.model_label || g.model, g.checkpoint_sha256));
   const newestGame = rankedGames[0] || {};
-  const byModel = arr(obj(L.elo_tracker).by_model).filter((b) => isDitto6(b.model_label || b.model, b.checkpoint_sha256));
+  const byModel = arr(obj(L.elo_tracker).by_model).filter((b) => isModernDitto(b.model_label || b.model, b.checkpoint_sha256));
   const newestBm = byModel[byModel.length - 1] || {};
-  const activeOk = isDitto6(am.model_label, am.checkpoint_sha256);
-  const mtOk = isDitto6(mt.model_label, mt.checkpoint_sha256);
-  const label = String((activeOk ? am.model_label : "") || (mtOk ? mt.model_label : "") || newestGame.model_label || newestGame.model || newestBm.model_label || "").trim();
-  const sha = String((activeOk ? am.checkpoint_sha256 : "") || (mtOk ? mt.checkpoint_sha256 : "") || newestGame.checkpoint_sha256 || "").trim().toLowerCase();
+  const activeOk = isModernDitto(am.model_label, am.checkpoint_sha256);
+  const queuedOk = isModernDitto(qm.model_label, qm.checkpoint_sha256);
+  const mtOk = isModernDitto(mt.model_label, mt.checkpoint_sha256);
+  const label = String((activeOk ? am.model_label : "") || (queuedOk ? qm.model_label : "") || (mtOk ? mt.model_label : "") || newestGame.model_label || newestGame.model || newestBm.model_label || "").trim();
+  const sha = String((activeOk ? am.checkpoint_sha256 : "") || (queuedOk ? qm.checkpoint_sha256 : "") || (mtOk ? mt.checkpoint_sha256 : "") || newestGame.checkpoint_sha256 || "").trim().toLowerCase();
+  const verMatch = label.match(/^Ditto\s*(\d+(?:\.\d+)?)/i);
+  const verTag = verMatch ? verMatch[1] : "";
+  const stripped = label
+    .replace(/^Ditto\s*\d+(?:\.\d+)?\s*[-–·]\s*/i, "")
+    .replace(/\s*\((?:cb5160f|139546b)\)/i, "")
+    .trim();
   const pretty = label
-    ? label.replace(/^Ditto\s*6(?:\.\d+)?\s*[-–·]\s*/i, "").replace(/\s*\(cb5160f\)/i, "").trim()
+    ? (verTag ? `Ditto ${verTag} · ${stripped || "latest"}` : stripped || label)
     : "Latest iteration";
   const specMatch = label.match(/\b(spec-[a-z0-9*]+)/i);
-  const shortBtn = specMatch ? specMatch[1] : (label ? shortModel(label).slice(0, 16) : "Latest");
+  const pufferMatch = stripped.match(/^(v\d+\s+[0-9.]+[bmk]?)/i);
+  const shortBtn = specMatch
+    ? specMatch[1]
+    : pufferMatch
+      ? (verTag ? `${verTag} ${pufferMatch[1]}` : pufferMatch[1])
+      : (label ? shortModel(label).slice(0, 16) : "Latest");
   const slug = shortBtn.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "latest";
   return { label, sha, sha8: sha.slice(0, 8), pretty, shortBtn, slug };
 }
@@ -99,18 +133,13 @@ function matchesLatest(label, sha, live = S.live) {
   return false;
 }
 
-function isDitto6(label, sha) {
-  const s = String(label || "");
-  const h = String(sha || "").toLowerCase();
-  return /ditto\s*6/i.test(s) || /spec-[a-z]/i.test(s) || h.startsWith("42f545cc") || h.startsWith("1463a870") || h.startsWith("6c185879") || h.startsWith("9d5ab9cb");
-}
-
 function matchesScope(g, scope) {
   const lbl = g.model_label || g.model || "";
   const sha = g.checkpoint_sha256 || "";
-  if (!isDitto6(lbl, sha)) return false;
-  if (scope === "latest") return matchesLatest(lbl, sha);
-  return true;
+  if (scope === "d7") return isDitto7(lbl, sha);
+  if (scope === "d6") return isDitto6(lbl, sha);
+  if (!isModernDitto(lbl, sha)) return false;
+  return matchesLatest(lbl, sha);
 }
 
 function syncScopeButton() {
@@ -130,8 +159,9 @@ function isCleanGame(g) {
 
 function shortModel(label) {
   if (!label) return "unknown";
-  let s = String(label).replace(/^Ditto\s*6(?:\.\d+)?\s*[-·]\s*/i, "");
-  s = s.replace(/\s*\(cb5160f\)/i, "");
+  const m = String(label).match(/^Ditto\s*(\d+(?:\.\d+)?)\s*[-–·]\s*(.+)$/i);
+  let s = m ? `${m[1]} · ${m[2]}` : String(label);
+  s = s.replace(/\s*\((?:cb5160f|139546b)\)/i, "").replace(/\s*\+\s*W=(\d+)\s+CRN-PIMC/i, " + W=$1");
   return s.length > 24 ? s.slice(0, 23) + "…" : s;
 }
 
@@ -299,8 +329,8 @@ function renderBoard() {
 
   if (!inLiveGame()) {
     const fresh = liveFresh();
-    const curModel = obj(L.active_model).model_label || obj(L.model_totals).model_label || "Ditto 6";
-    const lastG = arr(L.games).find((g) => g.mode === "ranked" && g.status === "completed");
+    const curModel = obj(L.active_model).model_label || obj(L.queued_model).model_label || obj(L.model_totals).model_label || "Ditto 7.0";
+    const lastG = arr(L.games).find((g) => g.mode === "ranked" && g.status === "completed" && isModernDitto(g.model_label || g.model, g.checkpoint_sha256));
     const lastNote = lastG
       ? `last completed game: ${lastG.winner === "you" ? "Win" : lastG.winner === "opponent" ? "Loss" : "Draw"} vs ${esc(lastG.opponent_archetype || "Unknown")} (${ago(parseUtc(lastG.started_at))})`
       : "no completed ranked games yet";
@@ -321,7 +351,7 @@ function renderBoard() {
   const youElo = obj(ratings.you).ladder2_elo;
   const oppElo = obj(ratings.opponent).ladder2_elo;
   const oppArch = L.opponent_archetype || "identifying deck...";
-  const curModel = obj(L.active_model).model_label || "Ditto 6";
+  const curModel = obj(L.active_model).model_label || "Ditto 7.0";
   const wp = isNum(L.win_prob) ? Math.max(0, Math.min(1, L.win_prob)) : null;
   const wpPct = wp != null ? (wp * 100).toFixed(1) : null;
   const oppWpPct = wp != null ? ((1 - wp) * 100).toFixed(1) : null;
@@ -427,11 +457,11 @@ function renderBoard() {
       </div>
     </div>
 
-    <!-- DITTO 6 HALF -->
+    <!-- DITTO HALF -->
     <div class="mat-half you-half">
       <div class="zone-col">
         <div class="side-id">
-          <div class="side-name you"><span>●</span><span>Ditto 6</span></div>
+          <div class="side-name you"><span>●</span><span>${esc(sideDisplayName(curModel))}</span></div>
           <div class="side-sub num">${isNum(youElo) ? "Elo " + fmtInt(youElo) : shortModel(curModel)}${M.went ? " · went " + esc(M.went) : ""}</div>
         </div>
         ${prizeGridHtml(you.prizes, "you")}
@@ -479,7 +509,9 @@ function scopedRankedGames() {
 }
 
 function scopeLabel(scope) {
-  return scope === "latest" ? latestModelInfo().pretty : "All Ditto 6.0";
+  if (scope === "latest") return latestModelInfo().pretty;
+  if (scope === "d7") return "All Ditto 7.0";
+  return "All Ditto 6.0";
 }
 
 // ---------- SCOPED SUMMARY STATS (shared by strip + exports) ----------
@@ -683,13 +715,13 @@ function renderEloChart() {
     .filter((h) => (h.winner === "you" || h.winner === "opponent") && isNum(h.elo_after) && matchesScope({ model_label: h.model, checkpoint_sha256: h.checkpoint_sha256 }, S.scope))
     .map((h, idx) => {
       const g = gameById.get(h.id) || {};
-      return { idx, n: h.n ?? idx + 1, elo: h.elo_after, delta: h.delta, winner: h.winner, model: h.model || g.model_label || "", opp: h.opponent_archetype || g.opponent_archetype || "Unknown" };
+      return { idx, n: h.n ?? idx + 1, elo: h.elo_after, delta: h.delta, winner: h.winner, model: h.model || g.model_label || "", opp: h.opp || h.opponent_archetype || g.opponent_archetype || "Unknown" };
     });
 
-  // Also include live current Elo point if live Ditto 6.0 game is active and newer than history
+  // Also include live current Elo point if live game matches current scope and is newer than history
   const activeModel = obj(obj(S.live).active_model);
   const liveElo = obj(obj(obj(S.live).ratings).you).ladder2_elo;
-  if (liveFresh() && isNum(liveElo) && isDitto6(activeModel.model_label, activeModel.checkpoint_sha256) && (!pts.length || pts[pts.length - 1].elo !== liveElo)) {
+  if (liveFresh() && isNum(liveElo) && matchesScope({ model_label: activeModel.model_label, checkpoint_sha256: activeModel.checkpoint_sha256 }, S.scope) && (!pts.length || pts[pts.length - 1].elo !== liveElo)) {
     pts.push({ idx: pts.length, n: pts.length + 1, elo: liveElo, delta: null, winner: "live", model: activeModel.model_label || "", opp: obj(S.live).opponent_archetype || "live match" });
   }
 
@@ -837,7 +869,7 @@ function renderAll() {
 }
 
 // ---------- EXPORT SPREAD (png · csv · markdown) ----------
-const EXPORT_SCOPE_SLUG = { d6: "ditto-6-0" };
+const EXPORT_SCOPE_SLUG = { d7: "ditto-7-0", d6: "ditto-6-0" };
 const PNG_W = 1200;
 const PNG_PAD = 40;
 const PNG_ROW_H = 48;
@@ -1524,11 +1556,11 @@ async function fetchLive() {
     S.live = data;
     S.err = null;
     syncScopeButton();
-    // Default to the most recent iteration whenever active or present in ranked history; else All Ditto 6
+    // Default to the most recent iteration whenever active or present in ranked history; else All Ditto 7.0
     if (!S.scopeAutoPicked) {
       S.scopeAutoPicked = true;
       const info = latestModelInfo(data);
-      if (!info.label && !info.sha8) setScope("d6", false);
+      if (!info.label && !info.sha8) setScope("d7", false);
     }
   } catch (err) {
     S.err = String(err.message || err);
@@ -1537,7 +1569,7 @@ async function fetchLive() {
 }
 
 function setScope(scope, rerender = true) {
-  if (scope !== "latest" && scope !== "d6") scope = "d6";
+  if (scope !== "latest" && scope !== "d7" && scope !== "d6") scope = "d7";
   S.scope = scope;
   S.archFilter = null;
   S.logLimit = 30;
