@@ -1,9 +1,16 @@
 (function () {
   "use strict";
 
-  var GIST_URL = "https://gist.githubusercontent.com/zarnab222-dev/5ed601b0816b7f3a5fa5ff536b476f75/raw/training_v7.json";
+  var GIST_ID = "5ed601b0816b7f3a5fa5ff536b476f75";
+  var GIST_FILE = "training_v7.json";
+  var GIST_URL = "https://gist.githubusercontent.com/zarnab222-dev/" + GIST_ID + "/raw/" + GIST_FILE;
+  var GIST_API_URL = "https://api.github.com/gists/" + GIST_ID;
   var POLL_MS = 30000;
   var STALE_MIN = 15;
+  var API_COOLDOWN_MS = 120000;
+  var lastGoodData = null;
+  var lastPinnedUrl = null;
+  var lastApiCheckMs = 0;
   var $ = function (id) { return document.getElementById(id); };
 
   function esc(s) {
@@ -379,11 +386,52 @@
     $("foot-sync").textContent = "gist synced " + agoLabel(data.updated_utc) + " · polling every 30s";
   }
 
+  function fetchJson(url) {
+    return fetch(url, { cache: "no-store" })
+      .then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      });
+  }
+
+  function fetchFromGistApi() {
+    var now = Date.now();
+    if (now - lastApiCheckMs < API_COOLDOWN_MS) {
+      if (lastPinnedUrl) return fetchJson(lastPinnedUrl);
+      return Promise.reject(new Error("gist api cooldown"));
+    }
+    lastApiCheckMs = now;
+    return fetchJson(GIST_API_URL).then(function (meta) {
+      var info = meta && meta.files && meta.files[GIST_FILE];
+      if (!info) throw new Error("missing " + GIST_FILE);
+      if (!info.truncated && typeof info.content === "string" && info.content.length > 0) {
+        return JSON.parse(info.content);
+      }
+      if (info.raw_url) {
+        lastPinnedUrl = info.raw_url;
+        return fetchJson(info.raw_url);
+      }
+      throw new Error("no raw_url for " + GIST_FILE);
+    });
+  }
+
   function poll() {
-    fetch(GIST_URL + "?t=" + Date.now(), { cache: "no-store" })
-      .then(function (r) { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-      .then(render)
+    // Omit ?t=<ms> so GitHub Gist's Fastly CDN serves the warm edge object instead of
+    // flapping 404 on cold replica misses for newly added files; fall back to the
+    // GitHub Gist API (commit-pinned raw_url when truncated) on transient errors.
+    fetchJson(GIST_URL)
+      .catch(function () { return fetchFromGistApi(); })
+      .then(function (data) {
+        if (!data || typeof data !== "object") throw new Error("invalid payload");
+        lastGoodData = data;
+        render(data);
+      })
       .catch(function () {
+        if (lastGoodData) {
+          var foot = $("foot-sync");
+          if (foot) foot.textContent = "gist synced " + agoLabel(lastGoodData.updated_utc) + " · retrying…";
+          return;
+        }
         var dot = $("hb-dot"), hb = $("hb-text");
         if (dot) dot.className = "dot warn";
         if (hb) hb.textContent = "feed unavailable";
