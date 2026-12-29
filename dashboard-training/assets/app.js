@@ -361,7 +361,9 @@
       ck2 = s2.checkpoints_saved + "/" + s2.checkpoints_remote;
     }
     $("s2-ckpts").textContent = ck2;
-    $("s2-cap").textContent = (s2.wall_cap_hours || 8.0) + "h (~" + Math.round((s2.wall_cap_hours || 8.0) * (s2.rate_cu_hr || 9.59)) + " CU)";
+    $("s2-cap").textContent = s2.wall_cap_hours
+      ? (s2.wall_cap_hours + "h (~" + Math.round(s2.wall_cap_hours * (s2.rate_cu_hr || 9.59)) + " CU)")
+      : ("CU only (cap " + (s2.cu_cap || 120) + ")");
 
     $("s2-sps").textContent = typeof l2.sps === "number" ? l2.sps.toFixed(1) + "k SPS" : "—";
     $("s2-up").textContent = s2.uptime ? "uptime " + s2.uptime : "watchdog " + String(s2.watchdog_state || "—").toLowerCase();
