@@ -347,14 +347,18 @@
       (typeof g1.temp_c === "number" ? g1.temp_c + "°C · " + g1.power_w + "W" : "") +
       " · curve " + String(s1.curve_task_state || "—").toLowerCase();
 
-    // Seed 2 (Colab A100)
+    // Seed 2 (Colab H100/A100 Option A)
+    if (s2.seed && $("s2-title")) $("s2-title").textContent = s2.seed;
+    if ($("s2-eyebrow")) {
+      $("s2-eyebrow").textContent = "seed 2 · colab 4.0b lo-ppo · " + (typeof s2.rate_cu_hr === "number" && s2.rate_cu_hr > 0 ? s2.rate_cu_hr.toFixed(2) + " cu/hr" : "h100→a100");
+    }
     var p2 = typeof s2.progress_pct === "number" ? s2.progress_pct : 0;
     $("s2-pct").textContent = s2.epoch ? p2.toFixed(1) + "%" : (s2.status || "—");
     $("s2-eta").textContent = s2.status === "completed" ? "completed" : (s2.eta ? "ETA " + s2.eta : (s2.seed2_phase || "standby"));
     $("s2-fill").style.width = Math.min(100, Math.max(0, p2)) + "%";
     $("s2-prog").setAttribute("aria-valuenow", String(Math.round(p2)));
     $("s2-status").textContent = s2.status || s2.seed2_phase || "—";
-    $("s2-ep").textContent = s2.epoch ? s2.epoch.toLocaleString("en-US") + " / " + (s2.target_epochs || 15258).toLocaleString("en-US") : "—";
+    $("s2-ep").textContent = s2.epoch ? s2.epoch.toLocaleString("en-US") + " / " + (s2.target_epochs || 61035).toLocaleString("en-US") : "—";
     $("s2-dec").textContent = s2.decisions ? fmtDec(s2.decisions) + " / " + fmtDec(s2.target_decisions) : "—";
     var ck2 = s2.checkpoints_saved != null ? s2.checkpoints_saved + " synced" : "—";
     if (typeof s2.checkpoints_remote === "number" && s2.checkpoints_remote > 0) {
@@ -375,7 +379,7 @@
     $("s2-loss").textContent =
       "val " + (typeof l2.val === "number" ? l2.val.toFixed(3) : "—") +
       " · kl " + (typeof l2.kl === "number" ? l2.kl.toFixed(3) : "—");
-    $("s2-gpu").textContent = (g2.util_pct != null ? g2.util_pct + "% · " : "") + (g2.vram_str || "A100 40G");
+    $("s2-gpu").textContent = (g2.util_pct != null ? g2.util_pct + "% · " : "") + (g2.vram_str || (s2.status === "probing" ? "probing H100→A100" : "H100 / A100"));
     $("s2-cu").textContent =
       (typeof s2.balance_cu === "number" ? s2.balance_cu.toFixed(1) + " CU bal" : "—") +
       (typeof s2.rate_cu_hr === "number" ? " · " + s2.rate_cu_hr.toFixed(2) + "/hr" : "") +
