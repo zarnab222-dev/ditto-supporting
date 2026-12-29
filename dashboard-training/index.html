@@ -3,17 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ditto training · Ditto 7.0 live run</title>
-  <meta name="description" content="live Ditto 7.0 self-play training telemetry, intermediate CPU FP32 scaling curve, and audited history.">
-  <meta name="ditto-build" content="ditto-training-v7.1">
+  <title>ditto training · Ditto 7.0 dual-seed live run</title>
+  <meta name="description" content="live Ditto 7.0 dual-seed self-play training telemetry (local RTX 3080 + Colab A100), intermediate CPU FP32 scaling curve, and audited history.">
+  <meta name="ditto-build" content="ditto-training-v7.2">
   <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
   <link rel="canonical" href="https://ditto-training.vercel.app/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ditto training">
   <meta property="og:url" content="https://ditto-training.vercel.app/">
-  <meta property="og:title" content="ditto training · Ditto 7.0 live run">
-  <meta property="og:description" content="live Ditto 7.0 self-play training telemetry, intermediate CPU FP32 scaling curve, and audited history.">
+  <meta property="og:title" content="ditto training · Ditto 7.0 dual-seed live run">
+  <meta property="og:description" content="live Ditto 7.0 dual-seed self-play training telemetry (local RTX 3080 + Colab A100), intermediate CPU FP32 scaling curve, and audited history.">
   <meta name="twitter:card" content="summary">
   <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/assets/fonts/allo-friendly.woff2" as="font" type="font/woff2" crossorigin>
@@ -39,66 +39,123 @@
   </header>
 
   <main class="wrap">
-    <!-- LIVE CURRENT RUN (blanked cleanly when feed is stale or run is idle) -->
-    <section class="section" id="sec-live" aria-label="Current training run">
+    <section class="section" id="sec-live" aria-label="Active Ditto 7.0 training runs">
       <div class="stale-banner" id="stale-banner" hidden>
         <strong id="stale-title">live panel paused</strong>
-        <p id="stale-msg">waiting for fresh telemetry from the active Ditto 7.0 run. audited history remains available below.</p>
+        <p id="stale-msg">waiting for fresh telemetry from the active Ditto 7.0 runs. audited history remains available below.</p>
       </div>
 
       <div id="live-content">
-        <article class="card hero-card" aria-labelledby="run-title">
-          <div class="hero-top">
-            <div>
-              <p class="eyebrow" id="run-eyebrow">measurement · live self-play training</p>
-              <h1 id="run-title">Ditto 7.0 · loading…</h1>
-              <p class="sub-line" id="run-arch">—</p>
+        <div class="run-banner">
+          <div>
+            <p class="eyebrow">measurement · Ditto 7.0 · v5-Med 8.13M × 1.0B (2 independent seeds)</p>
+            <h1 id="run-headline">dual-seed 1.0B scaling run</h1>
+          </div>
+          <p class="arch-note" id="run-arch">v5-Med compact entity transformer (8.13M params · V4096 · 5L · D256 · FF1024 · H512 L2 · BF16)</p>
+        </div>
+
+        <!-- SIDE-BY-SIDE SEED CARDS -->
+        <div class="seeds-grid" aria-label="Side-by-side training seeds">
+          <!-- SEED 1: LOCAL RTX 3080 -->
+          <article class="card seed-card seed-s1" aria-labelledby="s1-title">
+            <div class="seed-head">
+              <div>
+                <p class="eyebrow"><span class="glyph-b">●</span> seed 1 · local rtx 3080 · 0 cu</p>
+                <h2 id="s1-title">s2826 / 842</h2>
+              </div>
+              <div class="seed-pct">
+                <span class="big-num blue" id="s1-pct">—</span>
+                <span class="sub-cap" id="s1-eta">ETA —</span>
+              </div>
             </div>
-            <div class="hero-pct">
-              <span class="big-num" id="hero-pct">—</span>
-              <span class="sub-cap" id="hero-eta">ETA —</span>
+
+            <div class="prog-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="s1-prog">
+              <div class="prog-fill blue" id="s1-fill" style="width: 0%"></div>
             </div>
-          </div>
 
-          <div class="prog-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="prog-track">
-            <div class="prog-fill" id="prog-fill" style="width: 0%"></div>
-          </div>
+            <div class="hero-meta">
+              <span>status <b id="s1-status">—</b></span>
+              <span>ep <b id="s1-ep">—</b></span>
+              <span>dec <b id="s1-dec">—</b></span>
+              <span>ckpts <b id="s1-ckpts">—</b></span>
+              <span>restarts <b id="s1-restarts">—</b></span>
+            </div>
 
-          <div class="hero-meta" id="hero-meta">
-            <span>epoch <b id="m-ep">—</b></span>
-            <span>decisions <b id="m-dec">—</b></span>
-            <span>checkpoints <b id="m-ckpts">—</b></span>
-            <span>restarts <b id="m-restarts">—</b></span>
-            <span>curve runner <b id="m-curve-state">—</b></span>
-          </div>
-        </article>
-
-        <div class="kpi-grid" aria-label="Live training metrics">
-          <article class="card kpi-card">
-            <div class="kpi-k">throughput &amp; pace</div>
-            <div class="kpi-v" id="k-sps">—</div>
-            <div class="kpi-s" id="k-sps-sub">uptime — · pool —</div>
+            <div class="mini-grid">
+              <div class="mini-box">
+                <div class="mini-k">throughput</div>
+                <div class="mini-v" id="s1-sps">—</div>
+                <div class="mini-s" id="s1-up">uptime —</div>
+              </div>
+              <div class="mini-box">
+                <div class="mini-k">self-play depth</div>
+                <div class="mini-v" id="s1-prizes">—</div>
+                <div class="mini-s" id="s1-spwin">sp win —</div>
+              </div>
+              <div class="mini-box">
+                <div class="mini-k">policy stability</div>
+                <div class="mini-v" id="s1-ent">—</div>
+                <div class="mini-s" id="s1-loss">val — · kl —</div>
+              </div>
+              <div class="mini-box">
+                <div class="mini-k">rtx 3080</div>
+                <div class="mini-v" id="s1-gpu">—</div>
+                <div class="mini-s" id="s1-gpu-sub">—</div>
+              </div>
+            </div>
           </article>
 
-          <article class="card kpi-card">
-            <div class="kpi-k">self-play depth</div>
-            <div class="kpi-v" id="k-prizes">—</div>
-            <div class="kpi-s" id="k-prizes-sub">sp win% — · peak —</div>
-          </article>
+          <!-- SEED 2: COLAB A100 -->
+          <article class="card seed-card seed-s2" aria-labelledby="s2-title">
+            <div class="seed-head">
+              <div>
+                <p class="eyebrow"><span class="glyph-a">■</span> seed 2 · colab a100 · ~9.59 cu/hr</p>
+                <h2 id="s2-title">s2726 / 742</h2>
+              </div>
+              <div class="seed-pct">
+                <span class="big-num amber" id="s2-pct">—</span>
+                <span class="sub-cap" id="s2-eta">ETA —</span>
+              </div>
+            </div>
 
-          <article class="card kpi-card">
-            <div class="kpi-k">policy stability</div>
-            <div class="kpi-v" id="k-ent">—</div>
-            <div class="kpi-s" id="k-ent-sub">val loss — · kl —</div>
-          </article>
+            <div class="prog-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="s2-prog">
+              <div class="prog-fill amber" id="s2-fill" style="width: 0%"></div>
+            </div>
 
-          <article class="card kpi-card">
-            <div class="kpi-k">hardware &amp; seed 2</div>
-            <div class="kpi-v" id="k-gpu">—</div>
-            <div class="kpi-s" id="k-gpu-sub">colab seed 2 —</div>
+            <div class="hero-meta">
+              <span>status <b id="s2-status">—</b></span>
+              <span>ep <b id="s2-ep">—</b></span>
+              <span>dec <b id="s2-dec">—</b></span>
+              <span>ckpts <b id="s2-ckpts">—</b></span>
+              <span>cap <b id="s2-cap">8.0h</b></span>
+            </div>
+
+            <div class="mini-grid">
+              <div class="mini-box">
+                <div class="mini-k">throughput</div>
+                <div class="mini-v" id="s2-sps">—</div>
+                <div class="mini-s" id="s2-up">uptime —</div>
+              </div>
+              <div class="mini-box">
+                <div class="mini-k">self-play depth</div>
+                <div class="mini-v" id="s2-prizes">—</div>
+                <div class="mini-s" id="s2-spwin">sp win —</div>
+              </div>
+              <div class="mini-box">
+                <div class="mini-k">policy stability</div>
+                <div class="mini-v" id="s2-ent">—</div>
+                <div class="mini-s" id="s2-loss">val — · kl —</div>
+              </div>
+              <div class="mini-box">
+                <div class="mini-k">a100 &amp; cu budget</div>
+                <div class="mini-v" id="s2-gpu">—</div>
+                <div class="mini-s" id="s2-cu">—</div>
+              </div>
+            </div>
           </article>
         </div>
 
+        <!-- SAME-RUN SCALING CURVE VS CHAMPION -->
         <article class="card chart-card" aria-labelledby="curve-title">
           <div class="card-head">
             <div>
@@ -108,63 +165,94 @@
             <span class="badge" id="curve-badge">—</span>
           </div>
 
-          <div class="legend" aria-label="Chart color and shape key">
-            <span class="lg-item"><svg width="24" height="12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ho-line"/><circle cx="12" cy="6" r="3.5" class="s-ho-dot"/></svg>Held-Out (blue solid ●)</span>
-            <span class="lg-item"><svg width="24" height="12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-rg-line"/><rect x="8.5" y="2.5" width="7" height="7" class="s-rg-dot"/></svg>40 Rogues (amber dashed ■)</span>
-            <span class="lg-item"><svg width="24" height="12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-hp-line"/><polygon points="12,2 16,10 8,10" class="s-hp-dot"/></svg>Hammerpult (slate dotted ▲)</span>
-            <span class="lg-item lg-ref"><svg width="24" height="12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ref-line"/><circle cx="12" cy="6" r="3" class="s-ref-dot"/></svg>v3 L=4 1.0B ref (hollow)</span>
+          <div class="legend" aria-label="Scaling curve color and shape key">
+            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ho-line"/><circle cx="12" cy="6" r="3.5" class="s-ho-dot"/></svg>Held-Out (blue solid ●)</span>
+            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-rg-line"/><rect x="8.5" y="2.5" width="7" height="7" class="s-rg-dot"/></svg>40 Rogues (amber dashed ■)</span>
+            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-hp-line"/><polygon points="12,2 16,10 8,10" class="s-hp-dot"/></svg>Hammerpult (slate dotted ▲)</span>
+            <span class="lg-item lg-ref"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ref-line"/><circle cx="12" cy="6" r="3" class="s-ref-dot"/></svg>v3 L=4 1.0B ref (hollow)</span>
           </div>
 
           <div class="svg-wrap" id="curve-chart" role="img" aria-label="Same-run scaling curve against v3 1.4B"></div>
           <div class="milestone-chips" id="curve-chips"></div>
         </article>
 
+        <!-- SINGLE-METRIC SIDE-BY-SIDE SEED SPARKLINES -->
         <div class="spark-grid">
           <article class="card chart-card" aria-labelledby="sp1-title">
             <div class="card-head">
               <div>
-                <p class="eyebrow">measurement · self-play dynamics</p>
-                <h2 id="sp1-title">prizes taken vs self-play win%</h2>
+                <p class="eyebrow">measurement · shared y-axis</p>
+                <h2 id="sp1-title">prizes taken per game</h2>
               </div>
               <span class="badge" id="sp1-badge">—</span>
             </div>
             <div class="legend">
-              <span class="lg-item"><svg width="20" height="10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-ho-line"/><circle cx="10" cy="5" r="2.8" class="s-ho-dot"/></svg>prizes taken (blue solid ●)</span>
-              <span class="lg-item"><svg width="20" height="10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-rg-line"/><rect x="7.5" y="2.5" width="5" height="5" class="s-rg-dot"/></svg>sp win% (amber dashed ■)</span>
+              <span class="lg-item"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-ho-line"/><circle cx="10" cy="5" r="2.8" class="s-ho-dot"/></svg>s2826 3080 (blue solid ●)</span>
+              <span class="lg-item"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-rg-line"/><rect x="7.5" y="2.5" width="5" height="5" class="s-rg-dot"/></svg>s2726 A100 (amber dashed ■)</span>
             </div>
-            <div class="svg-wrap spark-wrap" id="spark-gameplay" role="img" aria-label="Prizes taken and self-play win rate over training epochs"></div>
+            <div class="svg-wrap spark-wrap" id="spark-prizes" role="img" aria-label="Prizes taken for s2826 and s2726"></div>
           </article>
 
           <article class="card chart-card" aria-labelledby="sp2-title">
             <div class="card-head">
               <div>
-                <p class="eyebrow">measurement · optimization &amp; speed</p>
-                <h2 id="sp2-title">policy entropy vs throughput (kSPS)</h2>
+                <p class="eyebrow">measurement · shared y-axis</p>
+                <h2 id="sp2-title">policy entropy (nats)</h2>
               </div>
               <span class="badge" id="sp2-badge">—</span>
             </div>
             <div class="legend">
-              <span class="lg-item"><svg width="20" height="10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-ho-line"/><circle cx="10" cy="5" r="2.8" class="s-ho-dot"/></svg>entropy (blue solid ●)</span>
-              <span class="lg-item"><svg width="20" height="10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-rg-line"/><rect x="7.5" y="2.5" width="5" height="5" class="s-rg-dot"/></svg>throughput kSPS (amber dashed ■)</span>
+              <span class="lg-item"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-ho-line"/><circle cx="10" cy="5" r="2.8" class="s-ho-dot"/></svg>s2826 3080 (blue solid ●)</span>
+              <span class="lg-item"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-rg-line"/><rect x="7.5" y="2.5" width="5" height="5" class="s-rg-dot"/></svg>s2726 A100 (amber dashed ■)</span>
             </div>
-            <div class="svg-wrap spark-wrap" id="spark-opt" role="img" aria-label="Policy entropy and throughput over training epochs"></div>
+            <div class="svg-wrap spark-wrap" id="spark-ent" role="img" aria-label="Policy entropy for s2826 and s2726"></div>
+          </article>
+
+          <article class="card chart-card" aria-labelledby="sp3-title">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">measurement · shared y-axis</p>
+                <h2 id="sp3-title">self-play win %</h2>
+              </div>
+              <span class="badge" id="sp3-badge">—</span>
+            </div>
+            <div class="legend">
+              <span class="lg-item"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-ho-line"/><circle cx="10" cy="5" r="2.8" class="s-ho-dot"/></svg>s2826 3080 (blue solid ●)</span>
+              <span class="lg-item"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-rg-line"/><rect x="7.5" y="2.5" width="5" height="5" class="s-rg-dot"/></svg>s2726 A100 (amber dashed ■)</span>
+            </div>
+            <div class="svg-wrap spark-wrap" id="spark-spwin" role="img" aria-label="Self-play win percentage for s2826 and s2726"></div>
+          </article>
+
+          <article class="card chart-card" aria-labelledby="sp4-title">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">measurement · shared y-axis</p>
+                <h2 id="sp4-title">throughput (kSPS)</h2>
+              </div>
+              <span class="badge" id="sp4-badge">—</span>
+            </div>
+            <div class="legend">
+              <span class="lg-item"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-ho-line"/><circle cx="10" cy="5" r="2.8" class="s-ho-dot"/></svg>s2826 3080 (blue solid ●)</span>
+              <span class="lg-item"><svg width="20" height="10" viewBox="0 0 20 10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-rg-line"/><rect x="7.5" y="2.5" width="5" height="5" class="s-rg-dot"/></svg>s2726 A100 (amber dashed ■)</span>
+            </div>
+            <div class="svg-wrap spark-wrap" id="spark-sps" role="img" aria-label="Throughput in kSPS for s2826 and s2726"></div>
           </article>
         </div>
 
         <article class="card readout-card" aria-labelledby="readout-title">
           <p class="eyebrow">plain-english readout</p>
-          <h2 id="readout-title">current run summary</h2>
+          <h2 id="readout-title">dual-seed summary</h2>
           <p class="readout-body" id="readout-body">loading live training metrics…</p>
-          <p class="color-note">color note (deutan-safe): series pair luminance contrast with line style and marker shape — royal blue solid ● for Held-Out / primary, amber dashed ■ for 40 Rogues / secondary, and neutral slate dotted ▲ for Hammerpult — so no reading depends on red-green hue.</p>
+          <p class="color-note">color note (deutan-safe): every chart pairs luminance contrast with stroke pattern and marker shape — royal blue solid ● for Seed 1 / Held-Out, amber dashed ■ for Seed 2 / 40 Rogues, and neutral slate dotted ▲ for Hammerpult — so no reading depends on red-green hue.</p>
         </article>
       </div>
     </section>
 
-    <!-- SEPARATE AUDITED HISTORY (always preserved even when current run blanks) -->
+    <!-- SEPARATE AUDITED HISTORY -->
     <section class="section history-sec" id="sec-history" aria-labelledby="hist-title">
       <div class="sec-head">
         <div>
-          <p class="eyebrow">simulation · audited prior runs (kept separate from live run)</p>
+          <p class="eyebrow">simulation · audited prior runs (kept separate from live runs)</p>
           <h2 id="hist-title">Ditto 7.0 audited scaling history</h2>
         </div>
         <span class="sec-meta">all scores vs live Ranked champion v3 1.4B</span>
