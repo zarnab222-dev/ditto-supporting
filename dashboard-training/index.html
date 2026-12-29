@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ditto training · Ditto 7.0 live run</title>
+  <meta name="description" content="live Ditto 7.0 self-play training telemetry, intermediate CPU FP32 scaling curve, and audited history.">
+  <meta name="ditto-build" content="ditto-training-v7.1">
+  <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111110" media="(prefers-color-scheme: dark)">
+  <link rel="canonical" href="https://ditto-training.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ditto training">
+  <meta property="og:url" content="https://ditto-training.vercel.app/">
+  <meta property="og:title" content="ditto training · Ditto 7.0 live run">
+  <meta property="og:description" content="live Ditto 7.0 self-play training telemetry, intermediate CPU FP32 scaling curve, and audited history.">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/assets/fonts/allo-friendly.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preconnect" href="https://gist.githubusercontent.com" crossorigin>
+  <link rel="stylesheet" href="/assets/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a class="wordmark" href="/">ditto training</a>
+        <span class="heartbeat" id="heartbeat" role="status" aria-live="polite">
+          <i class="dot" id="hb-dot" aria-hidden="true"></i>
+          <span id="hb-text">connecting…</span>
+        </span>
+      </div>
+      <nav class="nav-links" aria-label="Ditto ecosystem">
+        <a href="https://ditto-court.vercel.app" rel="noopener">ranked court ↗</a>
+        <a href="https://ditto.zarnab.dev" rel="noopener">overview ↗</a>
+        <button type="button" class="theme-btn" id="theme-btn" aria-label="toggle color theme">theme</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- LIVE CURRENT RUN (blanked cleanly when feed is stale or run is idle) -->
+    <section class="section" id="sec-live" aria-label="Current training run">
+      <div class="stale-banner" id="stale-banner" hidden>
+        <strong id="stale-title">live panel paused</strong>
+        <p id="stale-msg">waiting for fresh telemetry from the active Ditto 7.0 run. audited history remains available below.</p>
+      </div>
+
+      <div id="live-content">
+        <article class="card hero-card" aria-labelledby="run-title">
+          <div class="hero-top">
+            <div>
+              <p class="eyebrow" id="run-eyebrow">measurement · live self-play training</p>
+              <h1 id="run-title">Ditto 7.0 · loading…</h1>
+              <p class="sub-line" id="run-arch">—</p>
+            </div>
+            <div class="hero-pct">
+              <span class="big-num" id="hero-pct">—</span>
+              <span class="sub-cap" id="hero-eta">ETA —</span>
+            </div>
+          </div>
+
+          <div class="prog-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="prog-track">
+            <div class="prog-fill" id="prog-fill" style="width: 0%"></div>
+          </div>
+
+          <div class="hero-meta" id="hero-meta">
+            <span>epoch <b id="m-ep">—</b></span>
+            <span>decisions <b id="m-dec">—</b></span>
+            <span>checkpoints <b id="m-ckpts">—</b></span>
+            <span>restarts <b id="m-restarts">—</b></span>
+            <span>curve runner <b id="m-curve-state">—</b></span>
+          </div>
+        </article>
+
+        <div class="kpi-grid" aria-label="Live training metrics">
+          <article class="card kpi-card">
+            <div class="kpi-k">throughput &amp; pace</div>
+            <div class="kpi-v" id="k-sps">—</div>
+            <div class="kpi-s" id="k-sps-sub">uptime — · pool —</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-k">self-play depth</div>
+            <div class="kpi-v" id="k-prizes">—</div>
+            <div class="kpi-s" id="k-prizes-sub">sp win% — · peak —</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-k">policy stability</div>
+            <div class="kpi-v" id="k-ent">—</div>
+            <div class="kpi-s" id="k-ent-sub">val loss — · kl —</div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-k">hardware &amp; seed 2</div>
+            <div class="kpi-v" id="k-gpu">—</div>
+            <div class="kpi-s" id="k-gpu-sub">colab seed 2 —</div>
+          </article>
+        </div>
+
+        <article class="card chart-card" aria-labelledby="curve-title">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">simulation · 256 paired clusters (512 games/suite, CPU FP32)</p>
+              <h2 id="curve-title">same-run scaling curve vs live champion (v3 1.4B)</h2>
+            </div>
+            <span class="badge" id="curve-badge">—</span>
+          </div>
+
+          <div class="legend" aria-label="Chart color and shape key">
+            <span class="lg-item"><svg width="24" height="12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ho-line"/><circle cx="12" cy="6" r="3.5" class="s-ho-dot"/></svg>Held-Out (blue solid ●)</span>
+            <span class="lg-item"><svg width="24" height="12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-rg-line"/><rect x="8.5" y="2.5" width="7" height="7" class="s-rg-dot"/></svg>40 Rogues (amber dashed ■)</span>
+            <span class="lg-item"><svg width="24" height="12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-hp-line"/><polygon points="12,2 16,10 8,10" class="s-hp-dot"/></svg>Hammerpult (slate dotted ▲)</span>
+            <span class="lg-item lg-ref"><svg width="24" height="12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ref-line"/><circle cx="12" cy="6" r="3" class="s-ref-dot"/></svg>v3 L=4 1.0B ref (hollow)</span>
+          </div>
+
+          <div class="svg-wrap" id="curve-chart" role="img" aria-label="Same-run scaling curve against v3 1.4B"></div>
+          <div class="milestone-chips" id="curve-chips"></div>
+        </article>
+
+        <div class="spark-grid">
+          <article class="card chart-card" aria-labelledby="sp1-title">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">measurement · self-play dynamics</p>
+                <h2 id="sp1-title">prizes taken vs self-play win%</h2>
+              </div>
+              <span class="badge" id="sp1-badge">—</span>
+            </div>
+            <div class="legend">
+              <span class="lg-item"><svg width="20" height="10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-ho-line"/><circle cx="10" cy="5" r="2.8" class="s-ho-dot"/></svg>prizes taken (blue solid ●)</span>
+              <span class="lg-item"><svg width="20" height="10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-rg-line"/><rect x="7.5" y="2.5" width="5" height="5" class="s-rg-dot"/></svg>sp win% (amber dashed ■)</span>
+            </div>
+            <div class="svg-wrap spark-wrap" id="spark-gameplay" role="img" aria-label="Prizes taken and self-play win rate over training epochs"></div>
+          </article>
+
+          <article class="card chart-card" aria-labelledby="sp2-title">
+            <div class="card-head">
+              <div>
+                <p class="eyebrow">measurement · optimization &amp; speed</p>
+                <h2 id="sp2-title">policy entropy vs throughput (kSPS)</h2>
+              </div>
+              <span class="badge" id="sp2-badge">—</span>
+            </div>
+            <div class="legend">
+              <span class="lg-item"><svg width="20" height="10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-ho-line"/><circle cx="10" cy="5" r="2.8" class="s-ho-dot"/></svg>entropy (blue solid ●)</span>
+              <span class="lg-item"><svg width="20" height="10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" class="s-rg-line"/><rect x="7.5" y="2.5" width="5" height="5" class="s-rg-dot"/></svg>throughput kSPS (amber dashed ■)</span>
+            </div>
+            <div class="svg-wrap spark-wrap" id="spark-opt" role="img" aria-label="Policy entropy and throughput over training epochs"></div>
+          </article>
+        </div>
+
+        <article class="card readout-card" aria-labelledby="readout-title">
+          <p class="eyebrow">plain-english readout</p>
+          <h2 id="readout-title">current run summary</h2>
+          <p class="readout-body" id="readout-body">loading live training metrics…</p>
+          <p class="color-note">color note (deutan-safe): series pair luminance contrast with line style and marker shape — royal blue solid ● for Held-Out / primary, amber dashed ■ for 40 Rogues / secondary, and neutral slate dotted ▲ for Hammerpult — so no reading depends on red-green hue.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- SEPARATE AUDITED HISTORY (always preserved even when current run blanks) -->
+    <section class="section history-sec" id="sec-history" aria-labelledby="hist-title">
+      <div class="sec-head">
+        <div>
+          <p class="eyebrow">simulation · audited prior runs (kept separate from live run)</p>
+          <h2 id="hist-title">Ditto 7.0 audited scaling history</h2>
+        </div>
+        <span class="sec-meta">all scores vs live Ranked champion v3 1.4B</span>
+      </div>
+      <div class="history-grid" id="history-grid"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="foot-inner">
+      <span>Ditto 7.0 training monitor · champion remains v3 1.4B on <a href="https://ditto-court.vercel.app" rel="noopener">ditto court</a></span>
+      <span id="foot-sync">polling every 30s</span>
+    </div>
+  </footer>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
