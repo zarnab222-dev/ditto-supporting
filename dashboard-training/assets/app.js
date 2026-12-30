@@ -71,7 +71,8 @@
     if (badgeEl) {
       var doneN = pts.filter(function (p) { return p.status === "complete"; }).length;
       var runN = pts.filter(function (p) { return p.status === "running"; }).length;
-      badgeEl.textContent = doneN + " / 5 complete" + (runN ? " · " + runN + " in flight" : "");
+      var totN = (curveObj && curveObj.total_milestones) ? curveObj.total_milestones : Math.max(5, pts.length);
+      badgeEl.textContent = doneN + " / " + totN + " complete" + (runN ? " · " + runN + " in flight" : "");
     }
 
     var W = 720, H = 240;
