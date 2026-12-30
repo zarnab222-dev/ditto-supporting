@@ -60,14 +60,16 @@
     });
   })();
 
-  function renderCurveChart(curveObj) {
-    var el = $("curve-chart");
-    var chipsEl = $("curve-chips");
-    var badgeEl = $("curve-badge");
+  function renderCurveChart(curveObj, opts) {
+    opts = opts || {};
+    var el = $(opts.chartId || "curve-chart");
+    var chipsEl = $(opts.chipsId || "curve-chips");
+    var badgeEl = $(opts.badgeId || "curve-badge");
+    var chipPrefix = opts.chipPrefix || "s2826";
     if (!el || !chipsEl) return;
 
     var pts = (curveObj && Array.isArray(curveObj.points)) ? curveObj.points : [];
-    var ref = (curveObj && curveObj.v3_1b_ref) ? curveObj.v3_1b_ref : null;
+    var ref = opts.refOverride || ((curveObj && curveObj.v3_1b_ref) ? curveObj.v3_1b_ref : null);
     if (badgeEl) {
       var doneN = pts.filter(function (p) { return p.status === "complete"; }).length;
       var runN = pts.filter(function (p) { return p.status === "running"; }).length;
@@ -76,10 +78,12 @@
     }
 
     var W = 720, H = 240;
-    var pad = { l: 42, r: 24, t: 18, b: 30 };
+    var pad = { l: 42, r: 44, t: 18, b: 30 };
     var pw = W - pad.l - pad.r;
     var ph = H - pad.t - pad.b;
-    var xMin = 0, xMax = 1050;
+    var maxM = pts.reduce(function (a, p) { return Math.max(a, p.m || 0); }, 0);
+    var xMin = 0;
+    var xMax = opts.maxX ? Math.max(opts.minXMax || 1050, Math.min(opts.maxX, Math.ceil((maxM + 125) / 250) * 250 + 50)) : 1050;
     var yMin = 0, yMax = 75;
     var sx = function (m) { return pad.l + ((m - xMin) / (xMax - xMin)) * pw; };
     var sy = function (y) { return pad.t + (1 - (y - yMin) / (yMax - yMin)) * ph; };
@@ -91,10 +95,12 @@
       svg.push('<line x1="' + pad.l + '" y1="' + y + '" x2="' + (W - pad.r) + '" y2="' + y + '" class="' + (yv === 50 ? "ref-50" : "grid-line") + '"/>');
       svg.push('<text x="' + (pad.l - 7) + '" y="' + (sy(yv) + 3.5).toFixed(1) + '" text-anchor="end" class="axis-lbl">' + yv + '%</text>');
     });
-    [125, 250, 500, 750, 1000].forEach(function (xv) {
+    var xTicks = xMax <= 1100 ? [125, 250, 500, 750, 1000]
+      : (xMax <= 2100 ? [250, 500, 1000, 1500, 2000] : [500, 1000, 2000, 3000, 4000]);
+    xTicks.filter(function (xv) { return xv <= xMax; }).forEach(function (xv) {
       var x = sx(xv).toFixed(1);
       svg.push('<line x1="' + x + '" y1="' + pad.t + '" x2="' + x + '" y2="' + (H - pad.b) + '" class="grid-line"/>');
-      svg.push('<text x="' + x + '" y="' + (H - 10) + '" text-anchor="middle" class="axis-lbl">' + (xv === 1000 ? "1.0B" : xv + "M") + '</text>');
+      svg.push('<text x="' + x + '" y="' + (H - 10) + '" text-anchor="middle" class="axis-lbl">' + (xv >= 1000 ? (xv / 1000).toFixed(xv % 1000 === 0 ? 1 : 1) + "B" : xv + "M") + '</text>');
     });
 
     if (ref) {
@@ -155,11 +161,12 @@
     el.innerHTML = svg.join("");
 
     if (!pts.length) {
-      chipsEl.innerHTML = '<div class="m-chip">waiting for first 125M CPU FP32 milestone receipt…</div>';
+      chipsEl.innerHTML = '<div class="m-chip">waiting for first 62.5M CPU FP32 milestone receipt…</div>';
       return;
     }
 
-    chipsEl.innerHTML = pts.map(function (p) {
+    var showPts = pts.length > 8 ? pts.slice(-8) : pts;
+    chipsEl.innerHTML = showPts.map(function (p) {
       var rows = [
         ["Held-Out ●", p.heldout],
         ["40 Rogues ■", p.rogues],
@@ -178,7 +185,7 @@
         return a + ((p[k] && p[k].aborts) || 0);
       }, 0);
       return '<div class="m-chip">' +
-        '<div class="m-chip-head"><strong>s2826 · ' + esc(p.label) + '</strong><span>' + esc(p.status) + ' · ' + cens + 'c/' + ab + 'a</span></div>' +
+        '<div class="m-chip-head"><strong>' + esc(chipPrefix) + ' · ' + esc(p.label) + '</strong><span>' + esc(p.status) + ' · ' + cens + 'c/' + ab + 'a</span></div>' +
         rows + '</div>';
     }).join("");
   }
@@ -386,8 +393,24 @@
       (typeof s2.rate_cu_hr === "number" ? " · " + s2.rate_cu_hr.toFixed(2) + "/hr" : "") +
       (typeof s2.cu_cap === "number" ? " (cap " + s2.cu_cap.toFixed(0) + ")" : "");
 
-    // Scaling curve
-    renderCurveChart(s1.curve_vs_champion);
+    // Scaling curves (Seed 1 1.0B + Seed 2 4.0B LO-PPO at 62.5M cadence)
+    renderCurveChart(s1.curve_vs_champion, { chartId: "curve-chart", chipsId: "curve-chips", badgeId: "curve-badge", chipPrefix: "s2826" });
+    var s1Ref = { heldout: [], rogues: [], hammerpult: [] };
+    ((s1.curve_vs_champion && s1.curve_vs_champion.points) || []).forEach(function (p) {
+      if (p.status !== "complete") return;
+      if (p.heldout && typeof p.heldout.wr === "number") s1Ref.heldout.push([p.m, p.heldout.wr]);
+      if (p.rogues && typeof p.rogues.wr === "number") s1Ref.rogues.push([p.m, p.rogues.wr]);
+      if (p.hammerpult && typeof p.hammerpult.wr === "number") s1Ref.hammerpult.push([p.m, p.hammerpult.wr]);
+    });
+    renderCurveChart(s2.curve_vs_champion, {
+      chartId: "curve2-chart",
+      chipsId: "curve2-chips",
+      badgeId: "curve2-badge",
+      chipPrefix: "s2926",
+      refOverride: s1Ref,
+      maxX: 4100,
+      minXMax: 1050,
+    });
 
     // Side-by-side single-metric sparklines
     renderCompareSpark("spark-prizes", s1.series, s2.series, "prizes", function (v) { return v.toFixed(2); });
@@ -421,8 +444,8 @@
       : "Waiting for intermediate CPU FP32 simulation receipts vs v3 1.4B.";
 
     var s2Txt = s2.status === "training" && l2.sps
-      ? " Seed 2 (Colab A100 s2726) is training in parallel at " + p2.toFixed(1) + "% (" + fmtDec(s2.decisions) + " dec, " + l2.sps.toFixed(1) + "k SPS — ~" + (l1.sps ? (l2.sps / l1.sps).toFixed(1) + "×" : "2.5×") + " faster than 3080, " + (l2.prizes || 0).toFixed(2) + " prizes, " + (s2.balance_cu || 0).toFixed(1) + " CU bal)."
-      : " Seed 2 (Colab s2726) is " + (s2.status || "standby") + ".";
+      ? " Seed 2 (Colab A100 s2926 · LO-PPO) is training in parallel at " + p2.toFixed(1) + "% (" + fmtDec(s2.decisions) + " / 4.0B dec, " + l2.sps.toFixed(1) + "k SPS — ~" + (l1.sps ? (l2.sps / l1.sps).toFixed(1) + "×" : "2.7×") + " faster than 3080, " + (l2.prizes || 0).toFixed(2) + " prizes, " + (s2.balance_cu || 0).toFixed(1) + " CU bal)."
+      : " Seed 2 (Colab s2926) is " + (s2.status || "standby") + ".";
 
     $("readout-body").textContent =
       "Measurement: Seed 1 (local RTX 3080 s2826) is at " + p1.toFixed(1) + "% (" + fmtDec(s1.decisions) + " / 1.0B dec, " +

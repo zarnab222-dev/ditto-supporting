@@ -176,6 +176,27 @@
           <div class="milestone-chips" id="curve-chips"></div>
         </article>
 
+        <!-- SEED 2 (4.0B LO-PPO) 62.5M SCALING CURVE VS CHAMPION -->
+        <article class="card chart-card" aria-labelledby="curve2-title">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">simulation · 256 paired clusters (512 games/suite, CPU FP32 · 62.5M cadence)</p>
+              <h2 id="curve2-title">s2926 (4.0B LO-PPO) scaling curve vs live champion (v3 1.4B)</h2>
+            </div>
+            <span class="badge" id="curve2-badge">—</span>
+          </div>
+
+          <div class="legend" aria-label="s2926 scaling curve color and shape key">
+            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ho-line"/><circle cx="12" cy="6" r="3.5" class="s-ho-dot"/></svg>Held-Out (blue solid ●)</span>
+            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-rg-line"/><rect x="8.5" y="2.5" width="7" height="7" class="s-rg-dot"/></svg>40 Rogues (amber dashed ■)</span>
+            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-hp-line"/><polygon points="12,2 16,10 8,10" class="s-hp-dot"/></svg>Hammerpult (slate dotted ▲)</span>
+            <span class="lg-item lg-ref"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ref-line"/><circle cx="12" cy="6" r="3" class="s-ref-dot"/></svg>s2826 1.0B ref (hollow)</span>
+          </div>
+
+          <div class="svg-wrap" id="curve2-chart" role="img" aria-label="s2926 4.0B scaling curve against v3 1.4B"></div>
+          <div class="milestone-chips" id="curve2-chips"></div>
+        </article>
+
         <!-- SINGLE-METRIC SIDE-BY-SIDE SEED SPARKLINES -->
         <div class="spark-grid">
           <article class="card chart-card" aria-labelledby="sp1-title">
