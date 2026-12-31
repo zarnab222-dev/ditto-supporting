@@ -48,10 +48,10 @@
       <div id="live-content">
         <div class="run-banner">
           <div>
-            <p class="eyebrow" id="run-eyebrow">measurement · Ditto 7.0 · v5-Med 8.13M · 250M LO-PPO A/B + 4.0B scaling</p>
+            <p class="eyebrow" id="run-eyebrow">measurement · Ditto 7.0 · v5-Med 8.13M × 1.0B cross-seed replication</p>
             <h1 id="run-headline">live Ditto 7.0 training runs</h1>
           </div>
-          <p class="arch-note" id="run-arch">v5-Med compact entity transformer (8.13M params · V4096 · 5L · D256 · FF1024 · H512 L2 · BF16 · LO-PPO)</p>
+          <p class="arch-note" id="run-arch">v5-Med compact entity transformer (8.13M params · V4096 · 5L · D256 · FF1024 · H512 L2 · BF16)</p>
         </div>
 
         <!-- SIDE-BY-SIDE SEED CARDS -->
@@ -60,8 +60,8 @@
           <article class="card seed-card seed-s1" aria-labelledby="s1-title">
             <div class="seed-head">
               <div>
-                <p class="eyebrow"><span class="glyph-b">●</span> <span id="s1-eyebrow">local rtx 3080 · 250m lo-ppo a/b · 0 cu</span></p>
-                <h2 id="s1-title">s2626 / 642 (LO-PPO A/B)</h2>
+                <p class="eyebrow"><span class="glyph-b">●</span> <span id="s1-eyebrow">local rtx 3080 · 1.0b cross-seed · 0 cu</span></p>
+                <h2 id="s1-title">s3026 / 1042 (1.0B rep)</h2>
               </div>
               <div class="seed-pct">
                 <span class="big-num blue" id="s1-pct">—</span>
@@ -155,12 +155,33 @@
           </article>
         </div>
 
-        <!-- LIVE COLAB 4.0B LO-PPO SCALING CURVE VS CHAMPION -->
+        <!-- LIVE LOCAL 1.0B CROSS-SEED SCALING CURVE VS CHAMPION -->
+        <article class="card chart-card" aria-labelledby="curve-title">
+          <div class="card-head">
+            <div>
+              <p class="eyebrow">simulation · live cross-seed replication · 256 paired clusters (512 games/suite, CPU FP32)</p>
+              <h2 id="curve-title">s3026 (live 1.0B · LO-PPO=OFF) scaling curve vs live champion (v3 1.4B)</h2>
+            </div>
+            <span class="badge" id="curve-badge">—</span>
+          </div>
+
+          <div class="legend" aria-label="Scaling curve color and shape key">
+            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ho-line"/><circle cx="12" cy="6" r="3.5" class="s-ho-dot"/></svg>Held-Out (blue solid ●)</span>
+            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-rg-line"/><rect x="8.5" y="2.5" width="7" height="7" class="s-rg-dot"/></svg>40 Rogues (amber dashed ■)</span>
+            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-hp-line"/><polygon points="12,2 16,10 8,10" class="s-hp-dot"/></svg>Hammerpult (slate dotted ▲)</span>
+            <span class="lg-item lg-ref"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ref-line"/><circle cx="12" cy="6" r="3" class="s-ref-dot"/></svg>s2826 1.0B ref (hollow)</span>
+          </div>
+
+          <div class="svg-wrap" id="curve-chart" role="img" aria-label="Live s3026 1.0B scaling curve against v3 1.4B"></div>
+          <div class="milestone-chips" id="curve-chips"></div>
+        </article>
+
+        <!-- COLAB 4.0B LO-PPO SCALING CURVE VS CHAMPION -->
         <article class="card chart-card" aria-labelledby="curve2-title">
           <div class="card-head">
             <div>
               <p class="eyebrow">simulation · 256 paired clusters (512 games/suite, CPU FP32 · 62.5M cadence)</p>
-              <h2 id="curve2-title">s2926 (4.0B LO-PPO) scaling curve vs live champion (v3 1.4B)</h2>
+              <h2 id="curve2-title">s2926 (4.0B LO-PPO · stopped at 64.4% 24h cap) scaling curve vs v3 1.4B</h2>
             </div>
             <span class="badge" id="curve2-badge">—</span>
           </div>
@@ -174,27 +195,6 @@
 
           <div class="svg-wrap" id="curve2-chart" role="img" aria-label="s2926 4.0B scaling curve against v3 1.4B"></div>
           <div class="milestone-chips" id="curve2-chips"></div>
-        </article>
-
-        <!-- AUDITED S2826 1.0B REFERENCE SCALING CURVE VS CHAMPION -->
-        <article class="card chart-card" aria-labelledby="curve-title">
-          <div class="card-head">
-            <div>
-              <p class="eyebrow">simulation · audited baseline · 256 paired clusters (512 games/suite, CPU FP32)</p>
-              <h2 id="curve-title">s2826 (audited 1.0B · LO-PPO=OFF) scaling curve vs live champion (v3 1.4B)</h2>
-            </div>
-            <span class="badge" id="curve-badge">—</span>
-          </div>
-
-          <div class="legend" aria-label="Scaling curve color and shape key">
-            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ho-line"/><circle cx="12" cy="6" r="3.5" class="s-ho-dot"/></svg>Held-Out (blue solid ●)</span>
-            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-rg-line"/><rect x="8.5" y="2.5" width="7" height="7" class="s-rg-dot"/></svg>40 Rogues (amber dashed ■)</span>
-            <span class="lg-item"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-hp-line"/><polygon points="12,2 16,10 8,10" class="s-hp-dot"/></svg>Hammerpult (slate dotted ▲)</span>
-            <span class="lg-item lg-ref"><svg width="24" height="12" viewBox="0 0 24 12" aria-hidden="true"><line x1="1" y1="6" x2="23" y2="6" class="s-ref-line"/><circle cx="12" cy="6" r="3" class="s-ref-dot"/></svg>v3 L=4 1.0B ref (hollow)</span>
-          </div>
-
-          <div class="svg-wrap" id="curve-chart" role="img" aria-label="Audited s2826 1.0B scaling curve against v3 1.4B"></div>
-          <div class="milestone-chips" id="curve-chips"></div>
         </article>
 
         <!-- SINGLE-METRIC SIDE-BY-SIDE SEED SPARKLINES -->

@@ -398,15 +398,21 @@
       (typeof s2.rate_cu_hr === "number" ? " · " + s2.rate_cu_hr.toFixed(2) + "/hr" : "") +
       (typeof s2.cu_cap === "number" ? " (cap " + s2.cu_cap.toFixed(0) + ")" : "");
 
-    // Scaling curves: s2826 audited 1.0B baseline + live s2926 4.0B LO-PPO (with s2826 1.0B hollow ref)
-    var baseCurve = data.s2826_1b_curve || s1.curve_vs_champion;
-    renderCurveChart(baseCurve, { chartId: "curve-chart", chipsId: "curve-chips", badgeId: "curve-badge", chipPrefix: "s2826" });
+    // Scaling curves: live local s3026 1.0B (overlaid on s2826 1.0B hollow ref) + Colab s2926 4.0B
+    var baseCurve = data.s2826_1b_curve || null;
     var s1Ref = { heldout: [], rogues: [], hammerpult: [] };
     ((baseCurve && baseCurve.points) || []).forEach(function (p) {
       if (p.status !== "complete") return;
       if (p.heldout && typeof p.heldout.wr === "number") s1Ref.heldout.push([p.m, p.heldout.wr]);
       if (p.rogues && typeof p.rogues.wr === "number") s1Ref.rogues.push([p.m, p.rogues.wr]);
       if (p.hammerpult && typeof p.hammerpult.wr === "number") s1Ref.hammerpult.push([p.m, p.hammerpult.wr]);
+    });
+    renderCurveChart(s1.curve_vs_champion, {
+      chartId: "curve-chart",
+      chipsId: "curve-chips",
+      badgeId: "curve-badge",
+      chipPrefix: s1Short,
+      refOverride: s1Ref.heldout.length ? s1Ref : null,
     });
     renderCurveChart(s2.curve_vs_champion, {
       chartId: "curve2-chart",
