@@ -327,14 +327,19 @@
 
     if (s1.arch) $("run-arch").textContent = s1.arch;
 
-    // Seed 1 (Local RTX 3080)
+    // Slot 1 (Local RTX 3080)
+    if (s1.seed && $("s1-title")) $("s1-title").textContent = s1.seed;
+    if (s1.eyebrow && $("s1-eyebrow")) $("s1-eyebrow").textContent = s1.eyebrow;
+    var s1Short = s1.short_name || s1.seed || "local 3080";
+    var lgEls = document.querySelectorAll(".s1-lg-name");
+    for (var i = 0; i < lgEls.length; i++) { lgEls[i].textContent = s1Short; }
     var p1 = typeof s1.progress_pct === "number" ? s1.progress_pct : 0;
     $("s1-pct").textContent = p1.toFixed(1) + "%";
     $("s1-eta").textContent = s1.status === "completed" ? "completed" : ("ETA " + (s1.eta || "—"));
     $("s1-fill").style.width = Math.min(100, Math.max(0, p1)) + "%";
     $("s1-prog").setAttribute("aria-valuenow", String(Math.round(p1)));
     $("s1-status").textContent = s1.status || "—";
-    $("s1-ep").textContent = (s1.epoch || 0).toLocaleString("en-US") + " / " + (s1.target_epochs || 15258).toLocaleString("en-US");
+    $("s1-ep").textContent = (s1.epoch || 0).toLocaleString("en-US") + " / " + (s1.target_epochs || 3814).toLocaleString("en-US");
     $("s1-dec").textContent = fmtDec(s1.decisions) + " / " + fmtDec(s1.target_decisions);
     $("s1-ckpts").textContent = String(s1.checkpoints_saved != null ? s1.checkpoints_saved : "—");
     $("s1-restarts").textContent = String(s1.restarts != null ? s1.restarts : 0);
@@ -393,10 +398,11 @@
       (typeof s2.rate_cu_hr === "number" ? " · " + s2.rate_cu_hr.toFixed(2) + "/hr" : "") +
       (typeof s2.cu_cap === "number" ? " (cap " + s2.cu_cap.toFixed(0) + ")" : "");
 
-    // Scaling curves (Seed 1 1.0B + Seed 2 4.0B LO-PPO at 62.5M cadence)
-    renderCurveChart(s1.curve_vs_champion, { chartId: "curve-chart", chipsId: "curve-chips", badgeId: "curve-badge", chipPrefix: "s2826" });
+    // Scaling curves: s2826 audited 1.0B baseline + live s2926 4.0B LO-PPO (with s2826 1.0B hollow ref)
+    var baseCurve = data.s2826_1b_curve || s1.curve_vs_champion;
+    renderCurveChart(baseCurve, { chartId: "curve-chart", chipsId: "curve-chips", badgeId: "curve-badge", chipPrefix: "s2826" });
     var s1Ref = { heldout: [], rogues: [], hammerpult: [] };
-    ((s1.curve_vs_champion && s1.curve_vs_champion.points) || []).forEach(function (p) {
+    ((baseCurve && baseCurve.points) || []).forEach(function (p) {
       if (p.status !== "complete") return;
       if (p.heldout && typeof p.heldout.wr === "number") s1Ref.heldout.push([p.m, p.heldout.wr]);
       if (p.rogues && typeof p.rogues.wr === "number") s1Ref.rogues.push([p.m, p.rogues.wr]);
@@ -434,23 +440,32 @@
       " · ■ " + (typeof l2.sps === "number" ? l2.sps.toFixed(1) + "k" : "—");
 
     // Plain-English readout
-    var cPts = (s1.curve_vs_champion && s1.curve_vs_champion.points) || [];
-    var latestPt = cPts.length ? cPts[cPts.length - 1] : null;
-    var curveTxt = latestPt && latestPt.heldout
-      ? "Latest s2826 CPU FP32 simulation (" + latestPt.label + " " + latestPt.status + " vs v3 1.4B): " +
-        latestPt.heldout.wr.toFixed(1) + "% Held-Out, " +
-        (latestPt.hammerpult ? latestPt.hammerpult.wr.toFixed(1) + "% Hammerpult" : "Hammerpult pending") + ", " +
-        (latestPt.rogues ? latestPt.rogues.wr.toFixed(1) + "% Rogues." : "Rogues pending.")
+    var s2Pts = (s2.curve_vs_champion && s2.curve_vs_champion.points) || [];
+    var latestS2 = s2Pts.length ? s2Pts[s2Pts.length - 1] : null;
+    var curveTxt = latestS2 && latestS2.heldout
+      ? "Latest s2926 CPU FP32 simulation (" + latestS2.label + " " + latestS2.status + " vs v3 1.4B): " +
+        latestS2.heldout.wr.toFixed(1) + "% Held-Out, " +
+        (latestS2.hammerpult ? latestS2.hammerpult.wr.toFixed(1) + "% Hammerpult" : "Hammerpult pending") + ", " +
+        (latestS2.rogues ? latestS2.rogues.wr.toFixed(1) + "% Rogues." : "Rogues pending.")
       : "Waiting for intermediate CPU FP32 simulation receipts vs v3 1.4B.";
 
+    var abTxt = "";
+    if (s1.h2h_vs_off && s1.h2h_vs_off.heldout) {
+      var h = s1.h2h_vs_off;
+      abTxt = " Causal A/B (s2626 LO-PPO=ON vs OFF): " +
+        h.heldout.wr.toFixed(1) + "% HO, " +
+        (h.hammerpult ? h.hammerpult.wr.toFixed(1) + "% HP" : "HP pending") + ", " +
+        (h.rogues ? h.rogues.wr.toFixed(1) + "% RG." : "RG pending.");
+    }
+
     var s2Txt = s2.status === "training" && l2.sps
-      ? " Seed 2 (Colab A100 s2926 · LO-PPO) is training in parallel at " + p2.toFixed(1) + "% (" + fmtDec(s2.decisions) + " / 4.0B dec, " + l2.sps.toFixed(1) + "k SPS — ~" + (l1.sps ? (l2.sps / l1.sps).toFixed(1) + "×" : "2.7×") + " faster than 3080, " + (l2.prizes || 0).toFixed(2) + " prizes, " + (s2.balance_cu || 0).toFixed(1) + " CU bal)."
-      : " Seed 2 (Colab s2926) is " + (s2.status || "standby") + ".";
+      ? " Colab A100 (s2926 · 4.0B LO-PPO) is at " + p2.toFixed(1) + "% (" + fmtDec(s2.decisions) + " / " + fmtDec(s2.target_decisions) + " dec, " + l2.sps.toFixed(1) + "k SPS — ~" + (l1.sps ? (l2.sps / l1.sps).toFixed(1) + "×" : "2.7×") + " faster than 3080, " + (l2.prizes || 0).toFixed(2) + " prizes, " + (s2.balance_cu || 0).toFixed(1) + " CU bal)."
+      : " Colab A100 (s2926) is " + (s2.status || "standby") + ".";
 
     $("readout-body").textContent =
-      "Measurement: Seed 1 (local RTX 3080 s2826) is at " + p1.toFixed(1) + "% (" + fmtDec(s1.decisions) + " / 1.0B dec, " +
+      "Measurement: Local RTX 3080 (" + s1Short + ") is at " + p1.toFixed(1) + "% (" + fmtDec(s1.decisions) + " / " + fmtDec(s1.target_decisions) + " dec, " +
       (l1.sps ? l1.sps.toFixed(1) + "k SPS" : "—") + ", " + (l1.prizes ? l1.prizes.toFixed(2) + " prizes" : "—") + ", " +
-      (s1.restarts || 0) + " restarts)." + s2Txt + " " + curveTxt + " Live Ranked champion remains v3 1.4B.";
+      (s1.restarts || 0) + " restarts)." + abTxt + s2Txt + " " + curveTxt + " Live Ranked champion remains v3 1.4B.";
 
     $("foot-sync").textContent = "gist synced " + agoLabel(data.updated_utc) + " · polling every 30s";
   }
